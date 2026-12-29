@@ -1,5 +1,6 @@
 import { test, before, after, beforeEach } from "node:test";
-import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, where, collectionGroup, serverTimestamp as now } from "firebase/firestore";
 
@@ -260,4 +261,47 @@ test("Vorschlag ohne Grund wird abgelehnt", async () => {
   await assertFails(change("kurz", { reason: "x", source: "Testquelle" }));
   await assertFails(change("ohnequelle", { reason: "Umgezogen" }));
   await assertSucceeds(change("mit", { reason: "Umgezogen", source: "selbst" }));
+});
+
+// Der echte Speicher-Code der Website (entries.js) gegen die Regeln, mit den echten Kölner Zielen.
+test("Normale Nutzer können jedes importierte Ziel bearbeiten", async () => {
+  const file = new URL("./.entries.generated.mjs", import.meta.url);
+  writeFileSync(file, readFileSync("entries.js", "utf8").replace(/https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/firebase-firestore\.js/, "firebase/firestore"));
+  const { saveEdit } = await import(file.href);
+  const { facilities } = JSON.parse(readFileSync("data/koeln.json", "utf8"));
+  await env.withSecurityRulesDisabled(async (c) => {
+    for (const { id, ...f } of facilities) {
+      await setDoc(doc(c.firestore(), "facilities", id), {
+        type: f.type, name: f.name, altNames: f.altNames ?? [], address: f.address, city: f.city,
+        district: f.district ?? "", phone: f.phone ?? "", note: f.note ?? "", source: f.source ?? "",
+        entrances: f.entrances, status: "approved", authorUid: "admin", createdAt: new Date(), rev: 0, lastChangeId: "", underReview: false
+      });
+    }
+  });
+  const failed = [];
+  const d = db("u1");
+  for (const { id } of facilities) {
+    const before = (await getDoc(doc(d, "facilities", id))).data();
+    // So baut eintrag.js den neuen Stand aus dem Formular.
+    const form = {
+      type: before.type, name: before.name, address: before.address, city: before.city, district: before.district,
+      phone: before.phone, note: before.note, source: "selbst angefahren",
+      entrances: before.entrances.map((e) => ({ ...e, hint: e.hint ?? "", specialties: e.specialties ?? [] }))
+    };
+    const edits = {
+      Telefon: { ...form, phone: "0221 1" },
+      Name: { ...form, name: form.name + " neu" },
+      Zufahrt: { ...form, entrances: form.entrances.map((e) => ({ ...e, lat: e.lat + 0.001 })) },
+      beides: { ...form, note: "Neu", address: "Neue Str. 1" }
+    };
+    for (const [kind, after] of Object.entries(edits)) {
+      const current = (await getDoc(doc(d, "facilities", id))).data();
+      try {
+        await saveEdit(d, { uid: "u1" }, account("u1"), id, current, { ...after, phone: kind === "Telefon" ? after.phone : current.phone, note: kind === "beides" ? after.note : current.note });
+      } catch (error) {
+        failed.push(`${id} ${kind}: ${error.code} ${error.message}`.slice(0, 250));
+      }
+    }
+  }
+  assert.deepEqual(failed, []);
 });
