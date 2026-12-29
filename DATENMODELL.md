@@ -24,3 +24,10 @@ Zufahrten und Fachrichtungen müssen noch fachlich geprüft werden.
 - Automatisches Freischalten nach 14 Tagen und 3 Beiträgen (bis dahin `trusted`)
 
 **Achtung:** Die Oberfläche (`index.html`) liest aus `data/koeln.json`, noch nicht aus Firestore.
+
+## Konten
+
+- `users/{uid}`: `username`, `createdAt`. Lesbar für das eigene Konto und Admins.
+- `usernames/{name klein}`: `uid`. Reserviert den Namen, damit er nur einmal vergeben wird.
+- `banned/{uid}`: `by`, `createdAt`. Nur Admins sperren und entsperren; Admins sind nicht sperrbar.
+- Schreiben (melden, anlegen, ändern) braucht: bestätigte E-Mail, Benutzername, keine Sperre.

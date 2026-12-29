@@ -6,13 +6,18 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signOut,
-  updateProfile
+  signOut
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 const config = window.RETTMAX_FIREBASE_CONFIG || {};
 const hasConfig = Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
-const auth = hasConfig ? getAuth(initializeApp(config)) : null;
+const app = hasConfig ? initializeApp(config) : null;
+const auth = app ? getAuth(app) : null;
+const db = app ? getFirestore(app) : null;
+const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{2,19}$/;
+const usernameRule = "Der Benutzername braucht 3–20 Zeichen: Buchstaben ohne Umlaute, Zahlen, Punkt, _ und -.";
+let registering = false; // während der Registrierung wird der Name noch gespeichert
 
 const form = document.getElementById("authForm");
 const status = document.getElementById("authStatus");
@@ -40,6 +45,35 @@ function setStatus(message, kind = "") {
   status.className = "auth-status" + (kind ? " " + kind : "");
 }
 
+// Profil und Namensreservierung werden gemeinsam geschrieben (siehe firestore.rules).
+async function saveUsername(user, username) {
+  const nameRef = doc(db, "usernames", username.toLowerCase());
+  if ((await getDoc(nameRef)).exists()) throw { code: "rettmax/name-taken" };
+  const batch = writeBatch(db);
+  batch.set(doc(db, "users", user.uid), { username, createdAt: serverTimestamp() });
+  batch.set(nameRef, { uid: user.uid });
+  await batch.commit();
+}
+
+async function showProfile(user) {
+  const name = document.getElementById("authName");
+  const nameForm = document.getElementById("usernameForm");
+  const banned = document.getElementById("bannedNotice");
+  name.hidden = nameForm.hidden = banned.hidden = true;
+  if (!user || registering) return;
+  try {
+    const [profile, ban] = await Promise.all([getDoc(doc(db, "users", user.uid)), getDoc(doc(db, "banned", user.uid))]);
+    if (auth.currentUser?.uid !== user.uid) return;
+    banned.hidden = !ban.exists();
+    nameForm.hidden = profile.exists();
+    name.hidden = !profile.exists();
+    if (profile.exists()) name.textContent = "Benutzername: " + profile.data().username;
+  } catch (error) {
+    console.error(error);
+    setStatus("Dein Profil konnte nicht geladen werden.", "error");
+  }
+}
+
 function renderMode() {
   const registering = mode === "register";
   title.textContent = registering ? "Konto erstellen" : "Willkommen bei RettMax";
@@ -63,6 +97,7 @@ function renderMode() {
 }
 
 function showSession(user) {
+  showProfile(user);
   if (!user) {
     sessionPanel.hidden = true;
     authForm.hidden = false;
@@ -85,6 +120,7 @@ function showSession(user) {
 
 function friendlyError(error) {
   const messages = {
+    "rettmax/name-taken": "Dieser Benutzername ist schon vergeben.",
     "auth/email-already-in-use": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich an.",
     "auth/invalid-credential": "E-Mail-Adresse oder Passwort ist nicht korrekt.",
     "auth/invalid-email": "Bitte gib eine gültige E-Mail-Adresse ein.",
@@ -131,13 +167,28 @@ form.addEventListener("submit", async (event) => {
         setStatus("Die Passwörter stimmen nicht überein.", "error");
         return;
       }
+      const username = nameInput.value.trim();
+      if (!usernamePattern.test(username)) {
+        setStatus(usernameRule, "error");
+        return;
+      }
+      registering = true;
       const credential = await createUserWithEmailAndPassword(auth, email, password);
-      const displayName = nameInput.value.trim();
-      if (displayName) await updateProfile(credential.user, { displayName });
       await sendEmailVerification(credential.user);
+      let problem = "";
+      try {
+        await saveUsername(credential.user, username);
+      } catch (error) {
+        console.error(error);
+        problem = error.code === "rettmax/name-taken"
+          ? "Der Benutzername ist schon vergeben, wähle unten einen anderen."
+          : "Der Benutzername wurde nicht gespeichert, bitte trage ihn unten erneut ein.";
+      }
+      registering = false;
       await credential.user.reload();
       showSession(auth.currentUser);
-      setStatus("Konto erstellt. Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach.", "success");
+      setStatus("Konto erstellt. Bitte bestätige deine E-Mail-Adresse über den Link in deinem Postfach. " + problem,
+        problem ? "error" : "success");
       form.reset();
     } else {
       const credential = await signInWithEmailAndPassword(auth, email, password);
@@ -149,6 +200,7 @@ form.addEventListener("submit", async (event) => {
   } catch (error) {
     setStatus(friendlyError(error), "error");
   } finally {
+    registering = false;
     submitButton.disabled = false;
     submitButton.textContent = mode === "register" ? "Konto erstellen" : "Anmelden";
   }
@@ -195,6 +247,23 @@ document.getElementById("signOutButton").addEventListener("click", async () => {
     renderMode();
   } catch (error) {
     setStatus(friendlyError(error), "error");
+  }
+});
+
+document.getElementById("usernameForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const username = document.getElementById("newUsername").value.trim();
+  if (!usernamePattern.test(username)) return setStatus(usernameRule, "error");
+  const button = document.getElementById("saveUsername");
+  button.disabled = true;
+  try {
+    await saveUsername(auth.currentUser, username);
+    setStatus("Benutzername gespeichert.", "success");
+    await showProfile(auth.currentUser);
+  } catch (error) {
+    setStatus(error.code === "rettmax/name-taken" ? friendlyError(error) : "Der Name konnte nicht gespeichert werden.", "error");
+  } finally {
+    button.disabled = false;
   }
 });
 

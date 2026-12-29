@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10151c">
   <title>Anmelden – RettMax Köln</title>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body class="auth-page">
   <header>
@@ -29,7 +29,15 @@
 
       <div id="authSession" class="auth-session" hidden>
         <p>Du bist angemeldet als <strong id="authUserEmail"></strong>.</p>
+        <p id="authName" hidden></p>
         <p id="authUserId" class="auth-user-id"></p>
+        <div id="bannedNotice" class="auth-verification" hidden>Dein Konto wurde von einem Admin gesperrt. Du kannst weiter lesen, aber nichts melden oder ändern.</div>
+        <form id="usernameForm" class="auth-form" hidden>
+          <label for="newUsername">Wähle deinen Benutzernamen</label>
+          <input id="newUsername" type="text" autocomplete="username" minlength="3" maxlength="20" required>
+          <p class="auth-hint">3–20 Zeichen: Buchstaben ohne Umlaute, Zahlen, Punkt, _ und -. Er lässt sich später nicht ändern.</p>
+          <button id="saveUsername" class="btn route" type="submit">Namen speichern</button>
+        </form>
         <div id="verificationNotice" class="auth-verification" hidden>
           Für RettMax-Funktionen muss deine E-Mail-Adresse bestätigt sein.
           <button id="resendVerification" class="auth-text-button" type="button">Bestätigungslink erneut senden</button>
@@ -39,8 +47,8 @@
       </div>
 
       <form id="authForm" class="auth-form" novalidate>
-        <label id="nameField" hidden for="displayName">Anzeigename</label>
-        <input id="displayName" name="displayName" type="text" autocomplete="name" placeholder="Dein Name" hidden>
+        <label id="nameField" hidden for="displayName">Benutzername</label>
+        <input id="displayName" name="displayName" type="text" autocomplete="username" minlength="3" maxlength="20" placeholder="3–20 Zeichen, nicht änderbar" hidden>
 
         <label for="email">E-Mail-Adresse</label>
         <input id="email" name="email" type="email" autocomplete="email" placeholder="name@beispiel.de" required>

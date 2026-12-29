@@ -27,6 +27,7 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     const d = c.firestore();
     await setDoc(doc(d, "admins/admin"), {});
+    for (const uid of ["admin", "autor", "u1", "u2"]) await setDoc(doc(d, "users/" + uid), { username: "name_" + uid });
     await setDoc(doc(d, "trusted/autor"), {});
     await setDoc(doc(d, "facilities/a"), stored());
   });
@@ -128,4 +129,44 @@ test("Meldungen: nur Admins lesen und erledigen", async () => {
   await assertSucceeds(list(db("admin")));
   await assertFails(updateDoc(doc(db("u1"), "reports/x"), { status: "done" }));
   await assertSucceeds(updateDoc(doc(db("admin"), "reports/x"), { status: "done" }));
+});
+
+const register = (d, uid, username, id = username.toLowerCase()) => {
+  const b = writeBatch(d);
+  b.set(doc(d, "users/" + uid), { username, createdAt: now() });
+  b.set(doc(d, "usernames/" + id), { uid });
+  return b.commit();
+};
+const report = (uid) => ({ facilityId: "a", facilityName: "Testklinik", reason: "zufahrt", text: "",
+  authorUid: uid, status: "open", createdAt: now() });
+
+test("Benutzername: eindeutig, fest und nur zusammen mit der Reservierung", async () => {
+  await assertFails(setDoc(doc(db("neu"), "users/neu"), { username: "Max", createdAt: now() }));
+  await assertFails(setDoc(doc(db("neu"), "usernames/max"), { uid: "neu" }));
+  await assertFails(register(db("neu"), "neu", "a b"));
+  await assertFails(register(db("neu"), "neu", "Max", "anders"));
+  await assertSucceeds(register(db("neu", false), "neu", "Max"));
+  await assertFails(register(db("zwei"), "zwei", "MAX"));
+  await assertFails(updateDoc(doc(db("neu"), "users/neu"), { username: "Neu" }));
+  await assertFails(setDoc(doc(db("neu"), "usernames/zweitname"), { uid: "neu" }));
+  await assertFails(getDoc(doc(db("u1"), "users/neu")));
+  await assertSucceeds(getDoc(doc(db("admin"), "users/neu")));
+  await assertSucceeds(getDocs(collection(db("admin"), "users")));
+});
+test("Ohne Benutzername kein Schreiben", async () => {
+  await assertFails(setDoc(doc(db("ohne"), "reports/o"), report("ohne")));
+  await assertFails(setDoc(doc(db("ohne"), "facilities/o"), submit("ohne")));
+});
+test("Gesperrte können nichts schreiben, nur Admins sperren", async () => {
+  const ban = (by) => ({ by, createdAt: now() });
+  await assertFails(setDoc(doc(db("u1"), "banned/u2"), ban("u1")));
+  await assertFails(setDoc(doc(db("admin"), "banned/admin"), ban("admin")));
+  await assertSucceeds(setDoc(doc(db("admin"), "banned/u1"), ban("admin")));
+  await assertFails(setDoc(doc(db("u1"), "reports/b"), report("u1")));
+  await assertFails(setDoc(doc(db("u1"), "facilities/b"), submit("u1")));
+  await assertFails(safe(db("u1"), "u1", { phone: "1" }, { phone: "" }));
+  await assertFails(deleteDoc(doc(db("u1"), "banned/u1")));
+  await assertSucceeds(getDoc(doc(db("u1"), "banned/u1")));
+  await assertSucceeds(deleteDoc(doc(db("admin"), "banned/u1")));
+  await assertSucceeds(setDoc(doc(db("u1"), "reports/b"), report("u1")));
 });

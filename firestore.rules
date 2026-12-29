@@ -12,6 +12,44 @@ service cloud.firestore {
       return verified() && exists(/databases/$(database)/documents/trusted/$(request.auth.uid));
     }
 
+    // Schreiben darf nur, wer bestätigt ist, einen Benutzernamen hat und nicht gesperrt ist.
+    function active() {
+      return verified() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+    }
+
+    // Profil: der Benutzername steht fest und ist nur einmal vergeben.
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'createdAt'])
+        && request.resource.data.username is string
+        && request.resource.data.username.matches('[A-Za-z0-9][A-Za-z0-9_.-]{2,19}')
+        && request.resource.data.createdAt == request.time
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.uid == uid;
+    }
+    // Reserviert den Namen (kleingeschrieben), immer zusammen mit dem Profil.
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == name;
+    }
+    // Sperren: nur Admins, und Admins selbst können nicht gesperrt werden.
+    match /banned/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && !exists(/databases/$(database)/documents/admins/$(uid))
+        && request.resource.data.keys().hasOnly(['by', 'createdAt'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // Werden nur in der Firebase-Konsole gepflegt.
     match /admins/{uid} { allow get: if signedIn() && request.auth.uid == uid; }
     match /trusted/{uid} {
@@ -53,7 +91,7 @@ service cloud.firestore {
       // Harmlose Änderung: sofort sichtbar, mit Verlaufseintrag im selben Schreibvorgang.
       function safeEdit() {
         let id = request.resource.data.lastChangeId;
-        return verified() && resource.data.status == 'approved'
+        return active() && resource.data.status == 'approved'
           && id != resource.data.lastChangeId
           && !exists(/databases/$(database)/documents/facilities/$(fid)/changes/$(id))
           && changeAfter(id).status == 'applied'
@@ -67,7 +105,8 @@ service cloud.firestore {
       // Riskante Änderung übernehmen: nie die eigene, nur auf unverändertem Stand.
       function approveChange() {
         let id = request.resource.data.lastChangeId;
-        return (isAdmin() || (isTrusted() && resource.data.authorUid == request.auth.uid))
+        return active()
+          && (isAdmin() || (isTrusted() && resource.data.authorUid == request.auth.uid))
           && resource.data.status == 'approved'
           && change(id).status == 'pending'
           && change(id).authorUid != request.auth.uid
@@ -88,7 +127,7 @@ service cloud.firestore {
       }
 
       function flagForReview() {
-        return verified() && resource.data.status == 'approved'
+        return active() && resource.data.status == 'approved'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['underReview'])
           && request.resource.data.underReview == true;
       }
@@ -97,7 +136,7 @@ service cloud.firestore {
         || (verified() && resource.data.authorUid == request.auth.uid)
         || isAdmin();
 
-      allow create: if verified()
+      allow create: if active()
         && request.resource.data.keys().hasOnly(['type','name','altNames','address','city','district',
              'phone','note','source','entrances','status','authorUid','createdAt','rev',
              'lastChangeId','underReview'])
@@ -112,7 +151,7 @@ service cloud.firestore {
       allow update: if safeEdit() || approveChange() || adminStatus() || flagForReview();
 
       // Autoren löschen nur vor der Freigabe. Danach wird nur noch archiviert.
-      allow delete: if verified() && resource.data.status == 'submitted'
+      allow delete: if active() && resource.data.status == 'submitted'
         && (resource.data.authorUid == request.auth.uid || isAdmin());
 
       match /changes/{cid} {
@@ -121,7 +160,7 @@ service cloud.firestore {
         // Angewendete Änderungen sind Teil des öffentlichen Verlaufs.
         allow read: if verified();
 
-        allow create: if verified()
+        allow create: if active()
           && request.resource.data.keys().hasOnly(['patch','previous','status','authorUid','createdAt','baseRev'])
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.createdAt == request.time
@@ -141,7 +180,7 @@ service cloud.firestore {
               && getAfter(/databases/$(database)/documents/facilities/$(fid)).data.lastChangeId == cid)
           );
 
-        allow update: if resource.data.status == 'pending'
+        allow update: if active() && resource.data.status == 'pending'
           && resource.data.authorUid != request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status','decidedBy','decidedAt'])
@@ -157,7 +196,7 @@ service cloud.firestore {
     }
 
     match /reports/{rid} {
-      allow create: if verified()
+      allow create: if active()
         && request.resource.data.keys().hasOnly(['facilityId','facilityName','reason','text','authorUid','createdAt','status'])
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.createdAt == request.time

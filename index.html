@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
  
 <body class="map-page">
@@ -86,7 +86,7 @@
   <div class="modal">
     <h3>Eintrag melden</h3>
     <div id="reportTarget" class="modal-addr"></div>
-    <p id="reportLogin" class="modal-addr" hidden>Zum Melden brauchst du ein Konto mit bestätigter E-Mail-Adresse. <a class="auth-link" href="auth.html">Anmelden</a></p>
+    <p id="reportLogin" class="modal-addr" hidden><span id="reportProblem"></span> <a class="auth-link" href="auth.html">Zum Konto</a></p>
     <form id="reportForm" class="auth-form">
       <label for="reportReason">Was stimmt nicht?</label>
       <select id="reportReason">
