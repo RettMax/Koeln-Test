@@ -392,7 +392,8 @@ function render(){
       return { ...x, target, dist };
     });
 
-  if (userPosition) items.sort((a, b) => a.dist - b.dist);
+  // Ohne Standort alphabetisch; mit Standort nach Entfernung.
+  items.sort((a, b) => userPosition ? a.dist - b.dist : a.f.name.localeCompare(b.f.name, "de"));
   // Treffer über den Namen der Fachrichtung stehen vor Treffern über Spitznamen.
   items.sort((a, b) => Boolean(a.match?.alias) - Boolean(b.match?.alias));
 
