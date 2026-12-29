@@ -35,7 +35,8 @@ $("grid").addEventListener("click", async (event) => {
       if (!account) problem = "Wähle zuerst deinen Benutzernamen.";
       else if (account.locked) problem = "Dein Konto ist gesperrt.";
     } catch (error) {
-      console.error(error); // Die Firestore-Regeln prüfen beim Senden ohnehin.
+      console.error(error);
+      problem = "Dein Konto konnte nicht geladen werden (" + (error.code ?? error.message) + ").";
     }
   }
   const allowed = !problem;
@@ -53,6 +54,8 @@ $("reportForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   $("reportSend").disabled = true;
   try {
+    // Ein älteres Anmelde-Token kennt die bestätigte E-Mail noch nicht.
+    await user.getIdToken(true);
     await addDoc(collection(db, "reports"), {
       facilityId: facility.id,
       facilityName: facility.name,
@@ -67,7 +70,7 @@ $("reportForm").addEventListener("submit", async (event) => {
     setStatus("Danke! Die Meldung ist bei den Admins angekommen.", "success");
   } catch (error) {
     console.error(error);
-    setStatus("Die Meldung konnte nicht gesendet werden. Bitte versuche es später erneut.", "error");
+    setStatus("Die Meldung konnte nicht gesendet werden (" + (error.code ?? error.message) + ").", "error");
   } finally {
     $("reportSend").disabled = false;
   }
