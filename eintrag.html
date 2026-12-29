@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10151c">
   <title>Eintrag anlegen – RettMax Köln</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="auth-page">
   <header>
@@ -35,8 +35,6 @@
       <input id="phone" type="tel" maxlength="40">
       <label for="note">Hinweis</label>
       <textarea id="note" maxlength="500" rows="2"></textarea>
-      <label for="source">Woher weißt du das?</label>
-      <input id="source" maxlength="300" placeholder="z. B. Website der Klinik, selbst angefahren" required>
 
       <h2>Zufahrten</h2>
       <p class="auth-hint">Wähle eine Zufahrt aus und tippe auf der Karte auf den genauen Anfahrtspunkt. Ein Krankenhaus erscheint nur unter „ZNA“, wenn eine Zufahrt „Notaufnahme“ oder „ZNA“ im Namen hat.</p>
@@ -50,6 +48,8 @@
         <ul id="duplicateList"></ul>
         <label class="right-row"><input id="notDuplicate" type="checkbox"> Nein, das ist eine andere Einrichtung.</label>
       </div>
+      <label for="source">Woher weißt du das?</label>
+      <input id="source" maxlength="300" placeholder="z. B. Website der Klinik, selbst angefahren" required>
       <div id="reasonBox" hidden>
         <label for="reason">Grund der Änderung</label>
         <textarea id="reason" minlength="3" maxlength="300" rows="2" placeholder="z. B. Zufahrt zur Notaufnahme wurde verlegt"></textarea>
@@ -65,6 +65,6 @@
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="auth-config.js"></script>
-  <script type="module" src="eintrag.js?v=5"></script>
+  <script type="module" src="eintrag.js?v=6"></script>
 </body>
 </html>

@@ -247,8 +247,9 @@ service cloud.firestore {
         allow read: if verified();
 
         allow create: if active()
-          && request.resource.data.keys().hasOnly(['patch','previous','status','authorUid','createdAt','baseRev','reason'])
+          && request.resource.data.keys().hasOnly(['patch','previous','status','authorUid','createdAt','baseRev','reason','source'])
           && validReason(request.resource.data.reason)
+          && validReason(request.resource.data.source)
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.createdAt == request.time
           && request.resource.data.patch.keys().size() > 0

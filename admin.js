@@ -316,7 +316,8 @@ function changeCards() {
     card.append(
       element("div", "area", "Vorschlag von " + nameOf(change.authorUid) + " · " + when(change.createdAt)),
       element("h3", "", entry?.name ?? change.facilityId),
-      element("p", "addr", "Grund: " + (change.reason || "–"))
+      element("p", "addr", "Grund: " + (change.reason || "–")),
+      element("p", "addr", "Quelle: " + (change.source || "–"))
     );
     for (const key of Object.keys(change.patch)) {
       card.append(element("p", "addr", (fieldNames[key] ?? key) + " bisher: " + describe(key, change.previous[key])),

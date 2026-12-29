@@ -49,7 +49,7 @@ function create(uid, id, counter = {}) {
 const submit = (uid, extra = {}) => ({ ...stored({ status: "submitted", authorUid: uid }), createdAt: now(), ...extra });
 function propose(d, uid, cid, patch, previous, status = "pending") {
   return setDoc(doc(d, "facilities/a/changes", cid),
-    { patch, previous, status, authorUid: uid, createdAt: now(), baseRev: 0, reason: "Testgrund" });
+    { patch, previous, status, authorUid: uid, createdAt: now(), baseRev: 0, reason: "Testgrund", source: "Testquelle" });
 }
 function approve(d, uid, cid, patch) {
   const b = writeBatch(d);
@@ -61,7 +61,7 @@ function safe(d, uid, patch, previous) {
   const b = writeBatch(d);
   b.update(doc(d, "facilities/a"), { ...patch, lastChangeId: "s1" });
   b.set(doc(d, "facilities/a/changes/s1"),
-    { patch, previous, status: "applied", authorUid: uid, createdAt: now(), baseRev: 0, reason: "Testgrund" });
+    { patch, previous, status: "applied", authorUid: uid, createdAt: now(), baseRev: 0, reason: "Testgrund", source: "Testquelle" });
   return b.commit();
 }
 
@@ -257,6 +257,7 @@ test("Vorschlag ohne Grund wird abgelehnt", async () => {
   const change = (cid, extra) => setDoc(doc(db("u1"), "facilities/a/changes", cid),
     { patch: { address: "Neu" }, previous: { address: "Weg 1" }, status: "pending", authorUid: "u1", createdAt: now(), baseRev: 0, ...extra });
   await assertFails(change("ohne", {}));
-  await assertFails(change("kurz", { reason: "x" }));
-  await assertSucceeds(change("mit", { reason: "Umgezogen" }));
+  await assertFails(change("kurz", { reason: "x", source: "Testquelle" }));
+  await assertFails(change("ohnequelle", { reason: "Umgezogen" }));
+  await assertSucceeds(change("mit", { reason: "Umgezogen", source: "selbst" }));
 });

@@ -134,7 +134,7 @@ function findDuplicates() {
 }
 
 function checkDuplicates() {
-  const found = findDuplicates();
+  const found = editId ? [] : findDuplicates(); // beim Bearbeiten fände der Eintrag sich selbst
   $("duplicates").hidden = !found.length;
   $("duplicateList").replaceChildren(...found.map((f) => make("li", "", f.name + " – " + f.address)));
   return found.length;
@@ -218,10 +218,11 @@ $("entryForm").addEventListener("submit", async (event) => {
   }
   $("send").disabled = true;
   const value = (id) => $(id).value.trim();
-  if (editId && value("reason").length < 3) {
+  const missing = editId && ["source", "reason"].find((id) => value(id).length < 3);
+  if (missing) {
     $("send").disabled = false;
-    $("reason").focus();
-    return status("Bitte gib einen Grund für die Änderung an.", "error");
+    $(missing).focus();
+    return status("Bitte gib an, woher du das weißt und warum du etwas änderst.", "error");
   }
   if (editId) return save(value);
   try {
@@ -267,7 +268,7 @@ async function save(value) {
       pending: "Danke! Name, Adresse, Art und Zufahrten werden erst nach Freigabe durch einen Admin sichtbar.",
       nothing: "Du hast nichts geändert."
     }[result], result === "nothing" ? "" : "success");
-    if (result !== "nothing") $("reason").value = "";
+    if (result !== "nothing") $("reason").value = $("source").value = "";
     const fresh = await getDoc(doc(db, "facilities", editId));
     original = fresh.data();
   } catch (error) {
@@ -286,12 +287,8 @@ async function loadEdit() {
   $("send").textContent = "Änderung speichern";
   $("reasonBox").hidden = false;
   $("reason").required = true;
-  const ids = { type: "type", name: "name", street: "address", city: "city", district: "district", phone: "phone", note: "note", source: "source" };
+  const ids = { type: "type", name: "name", street: "address", city: "city", district: "district", phone: "phone", note: "note" };
   for (const [id, key] of Object.entries(ids)) $(id).value = original[key] ?? "";
-  if (!account.rights.approveChanges) {
-    $("source").disabled = true;
-    $("source").required = false;
-  }
   entrances = original.entrances.map((e) => ({
     original: e, label: e.label ?? "", lat: e.lat, lon: e.lon, hint: e.hint ?? "", specialties: [...(e.specialties ?? [])]
   }));

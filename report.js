@@ -44,7 +44,7 @@ $("grid").addEventListener("click", async (event) => {
   $("reportForm").hidden = true;
   $("reportLogin").hidden = true;
   setStatus("Konto wird geprüft …");
-  $("reportModal").style.display = "flex";
+  if (!$("reportModal").open) $("reportModal").showModal();
   let problem;
   try {
     problem = await findProblem();
@@ -59,10 +59,17 @@ $("grid").addEventListener("click", async (event) => {
   setStatus("");
 });
 
-$("reportClose").addEventListener("click", () => { request++; $("reportModal").style.display = "none"; });
+// Erst die Tastatur schließen, dann das Fenster.
+$("reportClose").addEventListener("click", () => { document.activeElement?.blur(); $("reportModal").close(); });
+$("reportModal").addEventListener("close", () => { request++; window.scrollTo(0, 0); });
+// iOS lässt die Seite nach dem Schließen der Tastatur verschoben stehen; Tipper landen dann daneben.
+$("reportModal").addEventListener("focusout", () => setTimeout(() => {
+  if (!$("reportModal").contains(document.activeElement) || document.activeElement.tagName === "BUTTON") window.scrollTo(0, 0);
+}, 50));
 
 $("reportForm").addEventListener("submit", async (event) => {
   event.preventDefault();
+  document.activeElement?.blur(); // Tastatur weg, damit die Bestätigung bedienbar ist
   $("reportSend").disabled = true;
   try {
     // Ein älteres Anmelde-Token kennt die bestätigte E-Mail noch nicht.
