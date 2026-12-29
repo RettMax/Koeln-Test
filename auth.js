@@ -6,18 +6,18 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  updateProfile
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
-import { createAccount, loadAccount, touchAccount, hasRights } from "./account.js";
+import { createAccount, loadAccount, touchAccount, hasRights, USERNAME as usernamePattern } from "./account.js";
 
 const config = window.RETTMAX_FIREBASE_CONFIG || {};
 const hasConfig = Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
 const app = hasConfig ? initializeApp(config) : null;
 const auth = app ? getAuth(app) : null;
 const db = app ? getFirestore(app) : null;
-const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{2,19}$/;
 const usernameRule = "Der Benutzername braucht 3–20 Zeichen: Buchstaben ohne Umlaute, Zahlen, Punkt, _ und -.";
 let registering = false; // während der Registrierung wird der Name noch gespeichert
 
@@ -170,6 +170,7 @@ form.addEventListener("submit", async (event) => {
       }
       registering = true;
       const credential = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(credential.user, { displayName: username });
       await sendEmailVerification(credential.user);
       let problem = "";
       try {
@@ -178,7 +179,7 @@ form.addEventListener("submit", async (event) => {
         console.error(error);
         problem = error.code === "rettmax/name-taken"
           ? "Der Benutzername ist schon vergeben, wähle unten einen anderen."
-          : "Der Benutzername wurde nicht gespeichert, bitte trage ihn unten erneut ein.";
+          : "Der Benutzername wird beim nächsten Laden automatisch gespeichert (" + (error.code ?? "unbekannter Fehler") + ").";
       }
       registering = false;
       await credential.user.reload();

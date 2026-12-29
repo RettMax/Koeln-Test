@@ -9,10 +9,13 @@ export const RIGHTS = {
   approveChanges: "Riskante Änderungen freigeben",
   handleReports: "Meldungen bearbeiten"
 };
+export const USERNAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{2,19}$/;
 export const hasRights = (account) => Object.values(account?.rights ?? {}).includes(true);
 
 // Konto und Namensreservierung werden gemeinsam geschrieben. "old" ist ein Konto aus dem alten Aufbau.
 export async function createAccount(db, user, username, old = null) {
+  // Direkt nach der Registrierung sicherstellen, dass Firestore das neue Anmelde-Token bekommt.
+  await user.getIdToken(true);
   const legacy = async (kind) => (await getDoc(doc(db, kind, user.uid))).exists();
   const [admin, locked, trusted] = await Promise.all(["admins", "banned", "trusted"].map(legacy));
   const batch = writeBatch(db);
@@ -39,7 +42,17 @@ export async function createAccount(db, user, username, old = null) {
 export async function loadAccount(db, user) {
   const ref = doc(db, "users", user.uid);
   let snapshot = await getDoc(ref);
-  if (!snapshot.exists()) return null;
+  if (!snapshot.exists()) {
+    // Bei der Registrierung gewählter Name, dessen Speichern noch nicht geklappt hat: nachholen.
+    if (!USERNAME.test(user.displayName ?? "")) return null;
+    try {
+      await createAccount(db, user, user.displayName);
+    } catch (error) {
+      console.error(error); // Zum Beispiel inzwischen vergeben: dann neu wählen lassen.
+    }
+    snapshot = await getDoc(ref);
+    return snapshot.exists() ? snapshot.data() : null;
+  }
   if (!snapshot.data().rights) {
     await createAccount(db, user, snapshot.data().username, snapshot.data());
     snapshot = await getDoc(ref);
