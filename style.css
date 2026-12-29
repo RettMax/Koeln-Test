@@ -213,7 +213,9 @@ main {
 .map-area {
   position: relative;
   isolation: isolate;
-  height: clamp(260px, 45vh, 420px);
+  height: 50vh;
+  height: 50dvh;
+  flex: none;
   background: #1b232d;
 }
 #map { position: absolute; inset: 0; z-index: 0; background: #1b232d; }
@@ -258,9 +260,21 @@ main {
 .pin-entrance { background: #fff; border: 3px solid var(--mark); }
 .pin-user { background: #4d8dff; border: 4px solid #fff; }
 
-.panel { padding: 0 0 20px; margin: 0; max-width: none; }
-.panel .tabs { margin: 0; }
-.panel-body { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+/* Startseite: Karte fest oben, nur die Liste darunter scrollt. */
+.map-page { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; padding: 0; }
+.app { display: flex; flex-direction: column; height: 100%; }
+.panel { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0; margin: 0; max-width: none; }
+.panel .tabs { margin: 0; flex: none; }
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  padding: 0 16px max(20px, env(safe-area-inset-bottom));
+}
+.panel-body > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+.below { scroll-snap-align: start; padding-top: 12px; }
 .location-status { font-size: 13px; color: var(--muted); margin: 12px 0 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -268,6 +282,9 @@ main {
    5. ERGEBNISSE
    ========================================== */
 .results { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+.results .card { scroll-snap-align: center; flex: none; gap: 8px; opacity: .6; transition: opacity .25s, border-color .25s; }
+.results .card.selected { opacity: 1; }
+.results .nav-btn { flex: none; min-height: 48px; font-size: 16px; font-weight: 800; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .card {
   background: var(--panel);
@@ -278,8 +295,8 @@ main {
   flex-direction: column;
 }
 .card h2, .card h3 { margin: 0; font-size: 17px; font-weight: 800; }
-.card.selected { border-color: #4d8dff; gap: 10px; }
-.card.selected h2 { font-size: 20px; }
+.card.selected { border-color: #4d8dff; }
+.card h2 { font-size: 18px; }
 .card-head { display: flex; justify-content: space-between; gap: 12px; }
 .area { color: var(--muted); font-size: 14px; }
 .distance { font-size: 20px; font-weight: 800; white-space: nowrap; text-align: right; }
@@ -287,16 +304,12 @@ main {
 .addr { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .grid .addr { margin: 8px 0 14px; }
 .note { font-size: 13px; color: #cbd5e1; background: var(--bg); border-radius: 10px; padding: 8px 12px; }
-.selected .nav-btn { flex: none; min-height: 54px; font-size: 17px; font-weight: 800; }
 .more { font-size: 14px; }
 .more summary { cursor: pointer; color: var(--accent2); font-weight: 600; padding: 4px 0; }
 .more p { margin: 6px 0 0; color: #cbd5e1; line-height: 1.5; }
 .card-links { display: flex; justify-content: space-between; gap: 12px; }
 .link-btn { border: 0; background: transparent; color: var(--accent2); font: 600 14px Figtree, sans-serif; padding: 8px 0; cursor: pointer; }
-.card.compact { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; }
-.pick-btn { flex: 1; min-width: 0; text-align: left; border: 0; background: transparent; color: var(--text); font: inherit; padding: 0; cursor: pointer; }
-.pick-btn h2 { font-size: 16px; }
-.pick-btn span { font-size: 13px; color: var(--muted); }
+.more .note { margin-top: 8px; }
 .actions { margin-top: auto; display: flex; gap: 8px; }
 
 .btn {
@@ -442,9 +455,9 @@ footer {
 }
 
 @media (min-width: 900px) {
-  .app { display: grid; grid-template-columns: minmax(0, 1fr) 440px; }
-  .map-area { position: sticky; top: 0; height: 100vh; }
-  .panel { min-height: 100vh; border-left: 1px solid var(--line); }
+  .app { display: grid; grid-template-columns: minmax(0, 1fr) 440px; grid-template-rows: minmax(0, 1fr); }
+  .map-area { height: 100%; }
+  .panel { min-height: 0; border-left: 1px solid var(--line); }
 }
 
 /* Zufahrten je Einrichtung */

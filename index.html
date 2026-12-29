@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 </head>
  
 <body class="map-page">
@@ -40,11 +40,12 @@
       <button class="tab" data-cat="Weitere">Weitere</button>
     </nav>
 
-    <div class="panel-body">
+    <div id="scroller" class="panel-body">
       <div id="locationStatus" class="location-status" role="status">Tippe auf ◎, um nach Entfernung zu sortieren.</div>
       <div id="grid" class="results"></div>
       <div id="empty" class="empty">Keine passenden Ziele gefunden.</div>
 
+      <div class="below">
       <div class="warning">
         <b>Wichtig:</b> Diese Seite ist ein Navigations-/Adressverzeichnis und ersetzt keine rettungsdienstliche Zielentscheidung.
         Vor dem Einsatz sollte die hinterlegte Anfahrtsadresse mit der aktuellen Vorgabe der jeweiligen Einrichtung abgeglichen werden.
@@ -64,6 +65,7 @@
         <b>RettMax Köln</b><br>
         Datenstand: Deutsches Krankenhaus Verzeichnis / Leitstellendatenbank.
       </footer>
+      </div>
     </div>
   </main>
 </div>
@@ -168,7 +170,7 @@ function drawMap(items, selected){
     L.marker([target.lat, target.lon], {
       icon: dot(active ? 34 : 22, active ? "selected" : "other"),
       title: f.name, alt: f.name, zIndexOffset: active ? 1000 : 0
-    }).on("click", () => select(f.id)).addTo(markers);
+    }).on("click", () => center(cardOf(f.id))).addTo(markers);
   });
   if (selected) {
     selected.f.entrances.filter(e => e !== selected.target).forEach(e => {
@@ -183,13 +185,15 @@ function drawMap(items, selected){
   }
 }
 
-function focusMap(items, selected){
+function focusMap(selected){
   if (!selected) return;
-  const point = i => [i.target.lat, i.target.lon];
-  const options = { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: 15, animate: false };
-  if (userPosition) map.fitBounds([[userPosition.lat, userPosition.lon], point(selected)], options);
-  else if (selectedId) map.setView(point(selected), 14, { animate: false });
-  else map.fitBounds(items.map(point), options);
+  const point = [selected.target.lat, selected.target.lon];
+  if (userPosition) {
+    map.fitBounds([[userPosition.lat, userPosition.lon], point],
+      { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: 15, animate: true });
+  } else {
+    map.setView(point, 12, { animate: true });
+  }
 }
 
 function normalizeText(v){
@@ -225,16 +229,56 @@ function matchEntrance(f, q){
   return e ? { entrance: e, specialty: null } : null;
 }
 
-function select(id){
-  selectedId = id;
-  render();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+const scroller = document.getElementById("scroller");
+let shown = [];
+
+// Rastet einen Eintrag ein: hervorheben und auf der Karte zeigen.
+function lock(id){
+  const selected = shown.find(i => i.f.id === id) ?? shown[0];
+  selectedId = selected?.f.id ?? null;
+  grid.querySelectorAll(".card").forEach(card => {
+    const active = card.dataset.id === selectedId;
+    card.classList.toggle("selected", active);
+    card.setAttribute("aria-current", active ? "true" : "false");
+  });
+  drawMap(shown, selected);
+  focusMap(selected);
 }
+
+const cardOf = id => [...grid.children].find(card => card.dataset.id === id);
+const center = (card, behavior = "smooth") => card?.scrollIntoView({ block: "center", behavior });
+
+// Eingerastet wird der Eintrag, der gerade in der Mitte der Liste steht.
+function lockMiddle(){
+  const box = scroller.getBoundingClientRect();
+  const mid = box.top + box.height / 2;
+  let best, bestGap = Infinity;
+  for (const card of grid.children) {
+    const r = card.getBoundingClientRect();
+    const gap = Math.max(r.top - mid, mid - r.bottom, 0);
+    if (gap < bestGap) { best = card; bestGap = gap; }
+  }
+  if (best && best.dataset.id !== selectedId) lock(best.dataset.id);
+}
+
+let scrollTimer;
+scroller.addEventListener("scroll", () => {
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(lockMiddle, 80);
+}, { passive: true });
+
+// Abstand oben, damit auch der erste Eintrag in der Mitte stehen kann.
+function fitList(){
+  const first = grid.firstElementChild;
+  const status = locationStatus.offsetHeight + 16;
+  grid.style.paddingTop = first ? Math.max(0, (scroller.clientHeight - first.offsetHeight) / 2 - status) + "px" : "0";
+}
+window.addEventListener("resize", () => { fitList(); center(cardOf(selectedId), "auto"); });
 
 function render(){
   const q = normalizeText(search.value.trim());
 
-  let items = facilities
+  const items = facilities
     .filter(f => categoryOf(f) === category)
     .map(f => ({ f, match: matchEntrance(f, q) }))
     .filter(({ f, match }) => !q || match ||
@@ -249,17 +293,12 @@ function render(){
 
   if (userPosition) items.sort((a, b) => a.dist - b.dist);
 
-  const selected = items.find(i => i.f.id === selectedId) ?? items[0];
-
-  grid.innerHTML = "";
+  shown = items;
+  grid.replaceChildren(...items.map(itemCard));
   empty.style.display = items.length ? "none" : "block";
-
-  if (selected) {
-    grid.appendChild(selectedCard(selected));
-    items.filter(i => i !== selected).forEach(i => grid.appendChild(compactCard(i)));
-  }
-  drawMap(items, selected);
-  focusMap(items, selected);
+  fitList();
+  scroller.scrollTop = 0;
+  lock(selectedId);
 }
 
 const distanceText = dist => dist === undefined ? "" : `${dist.toFixed(1).replace(".", ",")} km`;
@@ -268,10 +307,11 @@ const hintText = ({ match, target }) => match?.specialty
   ? `Zufahrt für ${match.specialty}: ${target.label}`
   : `Zufahrt: ${target.label}`;
 
-function selectedCard(item){
+function itemCard(item){
   const { f, target, dist } = item;
   const card = document.createElement("article");
-  card.className = "card selected";
+  card.className = "card";
+  card.dataset.id = f.id;
 
   const specialties = [...new Set(f.entrances.flatMap(e => e.specialties))];
   const others = f.entrances.filter(e => e !== target);
@@ -286,14 +326,17 @@ function selectedCard(item){
     </div>
     ${f.entrances.length > 1 ? `<div class="entrance-hint">${esc(hintText(item))}<small>Zuordnung noch ungeprüft</small></div>` : ""}
     <div class="addr">${esc(addressOf(f, target))}</div>
-    ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
     <button class="btn route nav-btn" type="button">Navigation starten</button>
-    ${specialties.length ? `<details class="more"><summary>Fachrichtungen (${specialties.length})</summary><p>${specialties.map(esc).join(" · ")}</p></details>` : ""}
-    ${others.length ? `<details class="more entrances"><summary>Andere Zufahrt (${others.length})</summary></details>` : ""}
-    <div class="card-links">
-      <button class="link-btn copy-btn" type="button">Adresse kopieren</button>
-      <button class="link-btn report-btn" type="button">Eintrag melden</button>
-    </div>`;
+    <details class="more">
+      <summary>${others.length ? `Mehr · andere Zufahrt (${others.length})` : "Mehr"}</summary>
+      ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
+      ${specialties.length ? `<p><b>Fachrichtungen:</b> ${specialties.map(esc).join(" · ")}</p>` : ""}
+      <div class="entrances"></div>
+      <div class="card-links">
+        <button class="link-btn copy-btn" type="button">Adresse kopieren</button>
+        <button class="link-btn report-btn" type="button">Eintrag melden</button>
+      </div>
+    </details>`;
 
   const report = card.querySelector(".report-btn");
   report.dataset.id = f.id;
@@ -316,19 +359,11 @@ function selectedCard(item){
     card.querySelector(".entrances").appendChild(btn);
   });
 
-  return card;
-}
+  // Antippen (neben den Knöpfen) holt den Eintrag in die Mitte.
+  card.addEventListener("click", event => {
+    if (!event.target.closest("button, details")) center(card);
+  });
 
-function compactCard(item){
-  const { f, match, target, dist } = item;
-  const card = document.createElement("article");
-  card.className = "card compact";
-  const sub = [distanceText(dist) || f.district, match?.specialty ? hintText(item) : ""].filter(Boolean).join(" · ");
-  card.innerHTML = `
-    <button class="pick-btn" type="button"><h2>${esc(f.name)}</h2><span>${esc(sub)}</span></button>
-    <button class="btn outline nav-btn" type="button">Route</button>`;
-  card.querySelector(".pick-btn").addEventListener("click", () => select(f.id));
-  card.querySelector(".nav-btn").addEventListener("click", () => navigateTo(f, target));
   return card;
 }
 
