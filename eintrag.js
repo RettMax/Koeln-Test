@@ -272,6 +272,7 @@ $("entryForm").addEventListener("submit", async (event) => {
   }
   if (editId) return save(value);
   try {
+    await auth.currentUser.getIdToken(true);
     await submitEntry(db, auth.currentUser, account, {
       type: $("type").value, name: value("name"), altNames: [], address: value("street"), city: value("city"),
       district: value("district"), phone: value("phone"), note: value("note"), source: value("source"),
@@ -310,6 +311,8 @@ async function save(value) {
     }))
   };
   try {
+    // Ein älteres Anmelde-Token kennt die bestätigte E-Mail noch nicht.
+    await auth.currentUser.getIdToken(true);
     const result = await saveEdit(db, auth.currentUser, account, editId, original, after, value("reason"));
     status({
       saved: "Gespeichert.",
@@ -321,7 +324,8 @@ async function save(value) {
     original = fresh.data();
   } catch (error) {
     console.error(error);
-    status("Die Änderung konnte nicht gespeichert werden (" + (error.code ?? error.message) + ").", "error");
+    status("Die Änderung konnte nicht gespeichert werden (" + (error.code ?? error.message) + ")."
+      + (error.code === "permission-denied" ? " Bitte lade die Seite neu und versuche es noch einmal." : ""), "error");
   } finally {
     $("send").disabled = false;
   }
