@@ -1,7 +1,9 @@
 // Admin-Bereich. Die Zugriffsrechte prüft Firestore (firestore.rules), nicht diese Seite.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, query, orderBy, limit, updateDoc, setDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, query, orderBy, limit, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+import { RIGHTS, loadAccount, hasRights } from "./account.js";
 
 const app = initializeApp(window.RETTMAX_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -14,8 +16,8 @@ const reasons = {
 };
 const urgent = ["zufahrt", "fachrichtung"];
 let reports = [];
-let users = new Map();   // uid → Profil
-let banned = new Set();  // gesperrte uids
+let users = new Map(); // uid → Konto
+let me = null;         // eigenes Konto
 let filter = "open";
 
 function show(message) {
@@ -32,9 +34,15 @@ function element(tag, className, text) {
 
 const nameOf = (uid) => users.get(uid)?.username ?? "ohne Benutzername";
 
+async function saveUser(uid, changes) {
+  await updateDoc(doc(db, "users", uid), changes);
+  Object.assign(users.get(uid), changes);
+  show("");
+}
+
 // Zweimal tippen, damit niemand aus Versehen gesperrt wird.
-function banButton(uid) {
-  const locked = banned.has(uid);
+function lockButton(uid, reasonInput) {
+  const locked = users.get(uid).locked;
   const button = element("button", "btn copy", locked ? "Entsperren" : "Nutzer sperren");
   let armed = false;
   button.addEventListener("click", async () => {
@@ -45,34 +53,77 @@ function banButton(uid) {
     }
     button.disabled = true;
     try {
-      const ref = doc(db, "banned", uid);
-      if (locked) await deleteDoc(ref);
-      else await setDoc(ref, { by: auth.currentUser.uid, createdAt: serverTimestamp() });
-      locked ? banned.delete(uid) : banned.add(uid);
-      show("");
+      await saveUser(uid, locked
+        ? { locked: false, lockedAt: null, lockedBy: "", lockReason: "" }
+        : { locked: true, lockedAt: serverTimestamp(), lockedBy: auth.currentUser.uid, lockReason: reasonInput?.value.trim() ?? "" });
       render();
     } catch (error) {
       console.error(error);
       button.disabled = false;
-      show("Das hat nicht geklappt. Admins können nicht gesperrt werden.");
+      show("Das hat nicht geklappt. Konten mit Admin-Rechten können nicht gesperrt werden.");
     }
   });
   return button;
 }
 
+const canLock = (uid) => me.rights.lockUsers && uid !== auth.currentUser.uid && users.has(uid) && !hasRights(users.get(uid));
+
+// Häkchen für die Rechte eines Kontos, nur mit "addAdmins" und nie beim eigenen.
+function rightsBox(uid, account) {
+  const box = element("details", "more");
+  box.append(element("summary", "", "Rechte"));
+  const boxes = { ...RIGHTS, trusted: "Vertrauenswürdiger Autor" };
+  for (const [key, label] of Object.entries(boxes)) {
+    const row = element("label", "right-row");
+    const input = element("input", "");
+    input.type = "checkbox";
+    input.checked = key === "trusted" ? account.trusted : account.rights[key];
+    input.addEventListener("change", async () => {
+      input.disabled = true;
+      try {
+        await saveUser(uid, key === "trusted"
+          ? { trusted: input.checked }
+          : { rights: { ...users.get(uid).rights, [key]: input.checked } });
+      } catch (error) {
+        console.error(error);
+        input.checked = !input.checked;
+        show("Das Recht konnte nicht gespeichert werden.");
+      }
+      input.disabled = false;
+    });
+    row.append(input, label);
+    box.append(row);
+  }
+  return box;
+}
+
 function renderUsers() {
   if (!users.size) $("reports").append(element("p", "addr", "Noch keine Nutzer mit Benutzernamen."));
-  for (const [uid, profile] of users) {
+  for (const [uid, account] of users) {
+    if (!account.rights) continue; // Altkonto, wird beim nächsten Besuch ergänzt
     const card = element("article", "card");
     const count = reports.filter((r) => r.authorUid === uid).length;
     card.append(
-      element("div", "area", banned.has(uid) ? "Gesperrt" : "Aktiv"),
-      element("h3", "", profile.username),
-      element("p", "addr", "Meldungen: " + count + " · Konto " + uid)
+      element("div", "area", account.locked ? "Gesperrt" : hasRights(account) ? "Admin" : "Aktiv"),
+      element("h3", "", account.username),
+      element("p", "addr", account.email + " · Einträge: " + account.entries.length
+        + (me.rights.handleReports ? " · Meldungen: " + count : "")),
+      element("p", "addr", "Zuletzt da: " + (account.lastLoginAt?.toDate().toLocaleString("de-DE") ?? "–") + " · Konto " + uid)
     );
-    const actions = element("div", "actions");
-    if (uid !== auth.currentUser.uid) actions.append(banButton(uid));
-    card.append(actions);
+    if (account.locked && account.lockReason) card.append(element("p", "addr", "Grund: " + account.lockReason));
+    if (me.rights.addAdmins && uid !== auth.currentUser.uid) card.append(rightsBox(uid, account));
+    if (canLock(uid)) {
+      let reason = null;
+      if (!account.locked) {
+        reason = element("input", "search");
+        reason.placeholder = "Grund der Sperre (optional)";
+        reason.maxLength = 200;
+        card.append(reason);
+      }
+      const actions = element("div", "actions");
+      actions.append(lockButton(uid, reason));
+      card.append(actions);
+    }
     $("reports").append(card);
   }
 }
@@ -92,7 +143,7 @@ function render() {
       element("div", "area", reasons[report.reason] ?? report.reason),
       element("h3", "", report.facilityName || report.facilityId),
       element("p", "addr", report.text || "Ohne weitere Angaben."),
-      element("p", "addr", (report.createdAt?.toDate().toLocaleString("de-DE") ?? "") + " · von " + nameOf(report.authorUid) + (banned.has(report.authorUid) ? " (gesperrt)" : ""))
+      element("p", "addr", (report.createdAt?.toDate().toLocaleString("de-DE") ?? "") + " · von " + nameOf(report.authorUid) + (users.get(report.authorUid)?.locked ? " (gesperrt)" : ""))
     );
     const button = element("button", "btn " + (filter === "open" ? "route" : "copy"), filter === "open" ? "Erledigt" : "Wieder öffnen");
     button.addEventListener("click", async () => {
@@ -110,21 +161,21 @@ function render() {
     });
     const actions = element("div", "actions");
     actions.append(button);
-    if (report.authorUid !== auth.currentUser.uid) actions.append(banButton(report.authorUid));
+    if (canLock(report.authorUid)) actions.append(lockButton(report.authorUid));
     card.append(actions);
     $("reports").append(card);
   }
 }
 
 async function load() {
-  const snapshot = await getDocs(query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(200)));
-  reports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-  const [profiles, bans] = await Promise.all([
-    getDocs(query(collection(db, "users"), orderBy("username"), limit(500))),
-    getDocs(collection(db, "banned"))
-  ]);
-  users = new Map(profiles.docs.map((d) => [d.id, d.data()]));
-  banned = new Set(bans.docs.map((d) => d.id));
+  reports = [];
+  if (me.rights.handleReports) {
+    const snapshot = await getDocs(query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(200)));
+    reports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
+  // orderBy("username") lässt die Namensliste users/_namen automatisch aus.
+  const accounts = await getDocs(query(collection(db, "users"), orderBy("username"), limit(500)));
+  users = new Map(accounts.docs.map((d) => [d.id, d.data()]));
   render();
 }
 
@@ -152,9 +203,14 @@ onAuthStateChanged(auth, async (user) => {
     await user.getIdToken(true);
   }
   try {
-    const admin = await getDoc(doc(db, "admins", user.uid));
-    if (!admin.exists()) return show("Dieses Konto ist kein Admin. Deine Benutzer-ID: " + user.uid);
+    me = await loadAccount(db, user);
+    if (!me) return show("Wähle zuerst auf der Kontoseite deinen Benutzernamen.");
+    if (me.locked || !hasRights(me)) return show("Dieses Konto hat keine Admin-Rechte.");
     show("");
+    document.querySelectorAll('.tab[data-status="open"], .tab[data-status="done"]')
+      .forEach((tab) => tab.hidden = !me.rights.handleReports);
+    filter = me.rights.handleReports ? "open" : "users";
+    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.status === filter));
     $("panel").hidden = false;
     await load();
   } catch (error) {

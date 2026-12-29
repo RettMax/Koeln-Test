@@ -8,7 +8,9 @@ import {
   signInWithEmailAndPassword,
   signOut
 } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { getFirestore, doc, getDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+import { createAccount, loadAccount, touchAccount, hasRights } from "./account.js";
 
 const config = window.RETTMAX_FIREBASE_CONFIG || {};
 const hasConfig = Boolean(config.apiKey && config.authDomain && config.projectId && config.appId);
@@ -45,29 +47,23 @@ function setStatus(message, kind = "") {
   status.className = "auth-status" + (kind ? " " + kind : "");
 }
 
-// Profil und Namensreservierung werden gemeinsam geschrieben (siehe firestore.rules).
-async function saveUsername(user, username) {
-  const nameRef = doc(db, "usernames", username.toLowerCase());
-  if ((await getDoc(nameRef)).exists()) throw { code: "rettmax/name-taken" };
-  const batch = writeBatch(db);
-  batch.set(doc(db, "users", user.uid), { username, createdAt: serverTimestamp() });
-  batch.set(nameRef, { uid: user.uid });
-  await batch.commit();
-}
-
 async function showProfile(user) {
   const name = document.getElementById("authName");
   const nameForm = document.getElementById("usernameForm");
   const banned = document.getElementById("bannedNotice");
   name.hidden = nameForm.hidden = banned.hidden = true;
+  document.getElementById("adminLink").hidden = true;
   if (!user || registering) return;
   try {
-    const [profile, ban] = await Promise.all([getDoc(doc(db, "users", user.uid)), getDoc(doc(db, "banned", user.uid))]);
+    const account = await loadAccount(db, user);
     if (auth.currentUser?.uid !== user.uid) return;
-    banned.hidden = !ban.exists();
-    nameForm.hidden = profile.exists();
-    name.hidden = !profile.exists();
-    if (profile.exists()) name.textContent = "Benutzername: " + profile.data().username;
+    nameForm.hidden = Boolean(account);
+    if (!account) return;
+    banned.hidden = !account.locked;
+    name.hidden = false;
+    name.textContent = "Benutzername: " + account.username;
+    document.getElementById("adminLink").hidden = !hasRights(account);
+    touchAccount(db, user);
   } catch (error) {
     console.error(error);
     setStatus("Dein Profil konnte nicht geladen werden.", "error");
@@ -177,7 +173,7 @@ form.addEventListener("submit", async (event) => {
       await sendEmailVerification(credential.user);
       let problem = "";
       try {
-        await saveUsername(credential.user, username);
+        await createAccount(db, credential.user, username);
       } catch (error) {
         console.error(error);
         problem = error.code === "rettmax/name-taken"
@@ -257,7 +253,7 @@ document.getElementById("usernameForm").addEventListener("submit", async (event)
   const button = document.getElementById("saveUsername");
   button.disabled = true;
   try {
-    await saveUsername(auth.currentUser, username);
+    await createAccount(db, auth.currentUser, username);
     setStatus("Benutzername gespeichert.", "success");
     await showProfile(auth.currentUser);
   } catch (error) {

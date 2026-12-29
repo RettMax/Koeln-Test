@@ -4,6 +4,11 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebas
 import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, serverTimestamp as now } from "firebase/firestore";
 
 let env;
+const rights = (value) => Object.fromEntries(["addAdmins", "lockUsers", "deleteEntries", "approveEntries",
+  "approveChanges", "handleReports"].map((r) => [r, value]));
+const account = (uid, extra = {}) => ({ username: "name_" + uid, email: uid + "@test.de", createdAt: new Date(0),
+  lastLoginAt: new Date(0), locked: false, lockedAt: null, lockedBy: "", lockReason: "", trusted: false,
+  entries: [], rights: rights(false), ...extra });
 const base = {
   type: "krankenhaus", name: "Testklinik", altNames: [], address: "Weg 1", city: "Köln",
   district: "", phone: "", note: "", source: "",
@@ -26,9 +31,9 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (c) => {
     const d = c.firestore();
-    await setDoc(doc(d, "admins/admin"), {});
-    for (const uid of ["admin", "autor", "u1", "u2"]) await setDoc(doc(d, "users/" + uid), { username: "name_" + uid });
-    await setDoc(doc(d, "trusted/autor"), {});
+    await setDoc(doc(d, "users/admin"), account("admin", { rights: rights(true) }));
+    await setDoc(doc(d, "users/autor"), account("autor", { trusted: true }));
+    for (const uid of ["u1", "u2"]) await setDoc(doc(d, "users/" + uid), account(uid));
     await setDoc(doc(d, "facilities/a"), stored());
   });
 });
@@ -63,7 +68,13 @@ test("Eingereichtes ist für Gäste unsichtbar, Admin gibt frei", async () => {
   await assertFails(getDoc(doc(guest, "facilities/n")));
   await assertSucceeds(getDoc(doc(guest, "facilities/a")));
   await assertFails(updateDoc(doc(db("u1"), "facilities/n"), { status: "approved" }));
-  await assertSucceeds(updateDoc(doc(db("admin"), "facilities/n"), { status: "approved", verifiedAt: now() }));
+  const publish = { status: "approved", verifiedAt: now() };
+  await assertFails(updateDoc(doc(db("admin"), "facilities/n"), publish));
+  const admin = db("admin");
+  const batch = writeBatch(admin);
+  batch.update(doc(admin, "facilities/n"), publish);
+  batch.update(doc(admin, "users/u1"), { entries: ["n"] });
+  await assertSucceeds(batch.commit());
 });
 test("Harmlose Änderung sofort, aber nur mit Verlauf", async () => {
   await assertFails(updateDoc(doc(db("u1"), "facilities/a"), { phone: "1" }));
@@ -88,7 +99,7 @@ test("Niemand gibt die eigene Änderung frei", async () => {
   }
 });
 test("Unbestätigter Autor darf nicht freigeben", async () => {
-  await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), "trusted/autor")));
+  await env.withSecurityRulesDisabled((c) => updateDoc(doc(c.firestore(), "users/autor"), { trusted: false }));
   await propose(db("u1"), "u1", "c1", { address: "Neu" }, { address: "Weg 1" });
   await assertFails(approve(db("autor"), "autor", "c1", { address: "Neu" }));
 });
@@ -103,9 +114,9 @@ test("Veralteter Vorschlag überschreibt nichts", async () => {
   await approve(db("admin"), "admin", "c1", { address: "Eins" });
   await assertFails(approve(db("admin"), "admin", "c2", { address: "Zwei" }));
 });
-test("Löschen nur vor der Freigabe", async () => {
+test("Löschen: Autor nur vor der Freigabe, Admin mit deleteEntries immer", async () => {
   await assertFails(deleteDoc(doc(db("autor"), "facilities/a")));
-  await assertFails(deleteDoc(doc(db("admin"), "facilities/a")));
+  await assertSucceeds(deleteDoc(doc(db("admin"), "facilities/a")));
   await setDoc(doc(db("u1"), "facilities/n"), submit("u1"));
   await assertFails(deleteDoc(doc(db("u2"), "facilities/n")));
   await assertSucceeds(deleteDoc(doc(db("u1"), "facilities/n")));
@@ -116,8 +127,8 @@ test("Melden und Prüfhinweis; niemand macht sich zum Admin", async () => {
   await assertFails(getDoc(doc(db("u1"), "reports/r")));
   await assertSucceeds(updateDoc(doc(db("u1"), "facilities/a"), { underReview: true }));
   await assertFails(updateDoc(doc(db("u1"), "facilities/a"), { underReview: false }));
-  await assertFails(setDoc(doc(db("u1"), "admins/u1"), {}));
-  await assertFails(setDoc(doc(db("u1"), "trusted/u1"), {}));
+  await assertFails(updateDoc(doc(db("u1"), "users/u1"), { rights: rights(true) }));
+  await assertFails(updateDoc(doc(db("u1"), "users/u1"), { trusted: true }));
 });
 test("Meldungen: nur Admins lesen und erledigen", async () => {
   const report = { facilityId: "noch-nicht-importiert", facilityName: "X", reason: "sonstiges", text: "",
@@ -131,42 +142,61 @@ test("Meldungen: nur Admins lesen und erledigen", async () => {
   await assertSucceeds(updateDoc(doc(db("admin"), "reports/x"), { status: "done" }));
 });
 
-const register = (d, uid, username, id = username.toLowerCase()) => {
+const register = (d, uid, username, extra = {}) => {
   const b = writeBatch(d);
-  b.set(doc(d, "users/" + uid), { username, createdAt: now() });
-  b.set(doc(d, "usernames/" + id), { uid });
+  b.set(doc(d, "users/" + uid), account(uid, { username, createdAt: now(), lastLoginAt: now(), ...extra }));
+  b.set(doc(d, "users/_namen"), { [username.toLowerCase()]: uid }, { merge: true });
   return b.commit();
 };
 const report = (uid) => ({ facilityId: "a", facilityName: "Testklinik", reason: "zufahrt", text: "",
   authorUid: uid, status: "open", createdAt: now() });
+const seed = (path, data) => env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), path), data));
 
-test("Benutzername: eindeutig, fest und nur zusammen mit der Reservierung", async () => {
-  await assertFails(setDoc(doc(db("neu"), "users/neu"), { username: "Max", createdAt: now() }));
-  await assertFails(setDoc(doc(db("neu"), "usernames/max"), { uid: "neu" }));
+test("Registrieren: Name eindeutig, keine Rechte für sich selbst", async () => {
   await assertFails(register(db("neu"), "neu", "a b"));
-  await assertFails(register(db("neu"), "neu", "Max", "anders"));
-  await assertSucceeds(register(db("neu", false), "neu", "Max"));
-  await assertFails(register(db("zwei"), "zwei", "MAX"));
+  await assertFails(register(db("neu"), "neu", "Max", { rights: rights(true) }));
+  await assertFails(register(db("neu"), "neu", "Max", { locked: true }));
+  await assertFails(setDoc(doc(db("neu"), "users/_namen"), { max: "neu" }));
+  await assertSucceeds(register(db("neu", false), "neu", "Max.M"));
+  await assertFails(register(db("zwei"), "zwei", "MAX.M"));
+  await assertSucceeds(register(db("zwei"), "zwei", "Erika"));
+  await assertFails(setDoc(doc(db("zwei"), "users/_namen"), { zweitname: "zwei" }, { merge: true }));
   await assertFails(updateDoc(doc(db("neu"), "users/neu"), { username: "Neu" }));
-  await assertFails(setDoc(doc(db("neu"), "usernames/zweitname"), { uid: "neu" }));
+  await assertSucceeds(updateDoc(doc(db("neu"), "users/neu"), { lastLoginAt: now() }));
   await assertFails(getDoc(doc(db("u1"), "users/neu")));
-  await assertSucceeds(getDoc(doc(db("admin"), "users/neu")));
-  await assertSucceeds(getDocs(collection(db("admin"), "users")));
+  await assertFails(getDoc(doc(db("u1"), "users/_namen")));
+  await assertSucceeds(getDocs(query(collection(db("admin"), "users"), orderBy("username"))));
 });
-test("Ohne Benutzername kein Schreiben", async () => {
+test("Alte Konten werden ergänzt, ein altes Admin-Dokument gibt alle Rechte", async () => {
+  await seed("users/alt", { username: "Alt", createdAt: new Date(0) });
+  await seed("admins/alt", {});
+  await assertFails(register(db("alt"), "alt", "Alt", { createdAt: new Date(0) }));
+  await assertSucceeds(register(db("alt"), "alt", "Alt", { createdAt: new Date(0), rights: rights(true) }));
+});
+test("Ohne Konto kein Schreiben", async () => {
   await assertFails(setDoc(doc(db("ohne"), "reports/o"), report("ohne")));
   await assertFails(setDoc(doc(db("ohne"), "facilities/o"), submit("ohne")));
 });
-test("Gesperrte können nichts schreiben, nur Admins sperren", async () => {
-  const ban = (by) => ({ by, createdAt: now() });
-  await assertFails(setDoc(doc(db("u1"), "banned/u2"), ban("u1")));
-  await assertFails(setDoc(doc(db("admin"), "banned/admin"), ban("admin")));
-  await assertSucceeds(setDoc(doc(db("admin"), "banned/u1"), ban("admin")));
+test("Sperren: nur mit lockUsers, Admins sind nicht sperrbar", async () => {
+  const lock = (by) => ({ locked: true, lockedBy: by, lockedAt: now(), lockReason: "Spam" });
+  await assertFails(updateDoc(doc(db("u1"), "users/u2"), lock("u1")));
+  await seed("users/chef", account("chef", { rights: rights(true) }));
+  await assertFails(updateDoc(doc(db("admin"), "users/chef"), lock("admin")));
+  await assertSucceeds(updateDoc(doc(db("admin"), "users/u1"), lock("admin")));
   await assertFails(setDoc(doc(db("u1"), "reports/b"), report("u1")));
   await assertFails(setDoc(doc(db("u1"), "facilities/b"), submit("u1")));
   await assertFails(safe(db("u1"), "u1", { phone: "1" }, { phone: "" }));
-  await assertFails(deleteDoc(doc(db("u1"), "banned/u1")));
-  await assertSucceeds(getDoc(doc(db("u1"), "banned/u1")));
-  await assertSucceeds(deleteDoc(doc(db("admin"), "banned/u1")));
+  await assertFails(updateDoc(doc(db("u1"), "users/u1"), { locked: false }));
+  await assertSucceeds(updateDoc(doc(db("admin"), "users/u1"), { locked: false, lockedBy: "", lockedAt: null, lockReason: "" }));
   await assertSucceeds(setDoc(doc(db("u1"), "reports/b"), report("u1")));
+});
+test("Rechte: nur mit addAdmins, einzeln wirksam", async () => {
+  const only = { ...rights(false), handleReports: true };
+  await assertFails(updateDoc(doc(db("u1"), "users/u2"), { rights: only }));
+  await assertFails(updateDoc(doc(db("admin"), "users/admin"), { rights: rights(false) }));
+  await assertFails(updateDoc(doc(db("admin"), "users/u1"), { rights: { ...only, extra: true } }));
+  await assertSucceeds(updateDoc(doc(db("admin"), "users/u1"), { rights: only }));
+  await assertSucceeds(getDocs(query(collection(db("u1"), "reports"), orderBy("createdAt"))));
+  await assertFails(updateDoc(doc(db("u1"), "users/u2"), { locked: true, lockedBy: "u1", lockedAt: now(), lockReason: "" }));
+  await assertFails(deleteDoc(doc(db("u1"), "facilities/a")));
 });

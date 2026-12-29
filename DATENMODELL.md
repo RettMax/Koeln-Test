@@ -27,7 +27,17 @@ Zufahrten und Fachrichtungen müssen noch fachlich geprüft werden.
 
 ## Konten
 
-- `users/{uid}`: `username`, `createdAt`. Lesbar für das eigene Konto und Admins.
-- `usernames/{name klein}`: `uid`. Reserviert den Namen, damit er nur einmal vergeben wird.
-- `banned/{uid}`: `by`, `createdAt`. Nur Admins sperren und entsperren; Admins sind nicht sperrbar.
-- Schreiben (melden, anlegen, ändern) braucht: bestätigte E-Mail, Benutzername, keine Sperre.
+Ein Dokument je Konto: `users/{uid}`.
+
+| Feld | Inhalt |
+|---|---|
+| `username`, `email`, `createdAt`, `lastLoginAt` | Kontoinformationen |
+| `locked`, `lockedAt`, `lockedBy`, `lockReason` | Sperre |
+| `entries` | IDs der veröffentlichten Einträge (die Einträge liegen in `facilities`) |
+| `trusted` | darf als Autor fremde Änderungen am eigenen Eintrag freigeben |
+| `rights` | Booleans: `addAdmins`, `lockUsers`, `deleteEntries`, `approveEntries`, `approveChanges`, `handleReports` |
+
+Jedes neue Konto bekommt alle Rechte als `false`. Niemand ändert die eigenen Rechte.
+`users/_namen` (Name klein → uid) sorgt dafür, dass jeder Benutzername nur einmal vergeben wird.
+Die alten Sammlungen `admins`, `banned`, `trusted` und `usernames` werden nicht mehr benötigt, sobald
+alle Konten einmal angemeldet waren.

@@ -1,7 +1,9 @@
 // "Melden" an jedem Eintrag: schreibt eine Meldung nach Firestore (Sammlung "reports").
 import { initializeApp, getApp, getApps } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+
+import { loadAccount } from "./account.js";
 
 const app = getApps().length ? getApp() : initializeApp(window.RETTMAX_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -29,9 +31,9 @@ $("grid").addEventListener("click", async (event) => {
   let problem = user?.emailVerified ? "" : "Zum Melden brauchst du ein Konto mit bestätigter E-Mail-Adresse.";
   if (!problem) {
     try {
-      const [profile, ban] = await Promise.all([getDoc(doc(db, "users", user.uid)), getDoc(doc(db, "banned", user.uid))]);
-      if (ban.exists()) problem = "Dein Konto ist gesperrt.";
-      else if (!profile.exists()) problem = "Wähle zuerst deinen Benutzernamen.";
+      const account = await loadAccount(db, user);
+      if (!account) problem = "Wähle zuerst deinen Benutzernamen.";
+      else if (account.locked) problem = "Dein Konto ist gesperrt.";
     } catch (error) {
       console.error(error); // Die Firestore-Regeln prüfen beim Senden ohnehin.
     }

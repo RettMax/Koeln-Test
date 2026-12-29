@@ -603,3 +603,10 @@ a.brand { text-decoration: none; color: inherit; }
 /* Melden */
 .modal select, .modal textarea { width: 100%; padding: 11px; color: #fff; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; font: inherit; }
 .modal form[hidden], .modal p[hidden] { display: none; }
+
+/* Admin: Rechte */
+.tab[hidden] { display: none; }
+.right-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.right-row input { width: 20px; height: 20px; }
+#reports .card { gap: 8px; }
+#reports .search { flex: none; height: 44px; font-size: 14px; }

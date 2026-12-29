@@ -4,58 +4,94 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function verified() { return signedIn() && request.auth.token.email_verified == true; }
-    function isAdmin() {
-      return verified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
-    }
-    // Von Admins bestätigte Konten: dürfen als Autor fremde Änderungen freigeben.
-    function isTrusted() {
-      return verified() && exists(/databases/$(database)/documents/trusted/$(request.auth.uid));
-    }
-
-    // Schreiben darf nur, wer bestätigt ist, einen Benutzernamen hat und nicht gesperrt ist.
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    // Schreiben darf nur, wer bestätigt ist, ein Konto mit Benutzernamen hat und nicht gesperrt ist.
     function active() {
-      return verified() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+      return verified() && exists(userPath(request.auth.uid)) && me().locked == false;
     }
+    function can(right) { return active() && me().rights[right] == true; }
+    function isStaff() { return active() && me().rights.values().hasAny([true]); }
 
-    // Profil: der Benutzername steht fest und ist nur einmal vergeben.
-    match /users/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow list: if isAdmin();
-      allow create: if signedIn() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username', 'createdAt'])
-        && request.resource.data.username is string
-        && request.resource.data.username.matches('[A-Za-z0-9][A-Za-z0-9_.-]{2,19}')
-        && request.resource.data.createdAt == request.time
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username.lower())).data.uid == uid;
+    function rights(value) {
+      return { 'addAdmins': value, 'lockUsers': value, 'deleteEntries': value,
+        'approveEntries': value, 'approveChanges': value, 'handleReports': value };
     }
-    // Reserviert den Namen (kleingeschrieben), immer zusammen mit dem Profil.
-    match /usernames/{name} {
-      allow get: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid'])
-        && request.resource.data.uid == request.auth.uid
-        && !exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.username.lower() == name;
-    }
-    // Sperren: nur Admins, und Admins selbst können nicht gesperrt werden.
-    match /banned/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isAdmin()
-        && !exists(/databases/$(database)/documents/admins/$(uid))
-        && request.resource.data.keys().hasOnly(['by', 'createdAt'])
-        && request.resource.data.by == request.auth.uid
-        && request.resource.data.createdAt == request.time;
-      allow delete: if isAdmin();
-    }
-
-    // Werden nur in der Firebase-Konsole gepflegt.
+    // Überbleibsel des alten Aufbaus, nur noch zur Übernahme bestehender Konten.
+    function legacy(kind) { return exists(/databases/$(database)/documents/$(kind)/$(request.auth.uid)); }
     match /admins/{uid} { allow get: if signedIn() && request.auth.uid == uid; }
-    match /trusted/{uid} {
-      allow get: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, delete: if isAdmin();
+
+    // Ein frisches (oder aus dem alten Aufbau übernommenes) eigenes Konto.
+    function freshAccount(d) {
+      return d.keys().hasOnly(['username', 'email', 'createdAt', 'lastLoginAt', 'locked', 'lockedAt',
+               'lockedBy', 'lockReason', 'trusted', 'entries', 'rights'])
+        && d.keys().size() == 11
+        && d.username is string && d.username.matches('[A-Za-z0-9][A-Za-z0-9_.-]{2,19}')
+        && d.email == request.auth.token.email
+        && d.lastLoginAt == request.time
+        && d.locked == legacy('banned') && d.lockedAt == null && d.lockedBy == '' && d.lockReason == ''
+        && d.trusted == legacy('trusted')
+        && d.entries == []
+        && d.rights == rights(legacy('admins'))
+        && getAfter(userPath('_namen')).data[d.username.lower()] == request.auth.uid;
     }
+
+    // Ein Dokument je Konto. Rechte, Sperre und veröffentlichte Einträge stehen direkt darin.
+    match /users/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow list: if isStaff();
+      allow create: if signedIn() && request.auth.uid == uid
+        && freshAccount(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      // Konto aus dem alten Aufbau einmalig ergänzen.
+      allow update: if signedIn() && request.auth.uid == uid
+        && !('rights' in resource.data)
+        && freshAccount(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      // Selbst änderbar ist nur der letzte Besuch.
+      allow update: if signedIn() && request.auth.uid == uid
+        && changed().hasOnly(['lastLoginAt'])
+        && request.resource.data.lastLoginAt == request.time;
+      // Sperren und entsperren. Konten mit Admin-Rechten sind nicht sperrbar.
+      allow update: if can('lockUsers') && uid != request.auth.uid
+        && resource.data.rights.values().hasAny([true]) == false
+        && changed().hasOnly(['locked', 'lockedAt', 'lockedBy', 'lockReason'])
+        && request.resource.data.lockReason is string && request.resource.data.lockReason.size() <= 200
+        && (request.resource.data.locked == true
+          ? request.resource.data.lockedBy == request.auth.uid && request.resource.data.lockedAt == request.time
+          : request.resource.data.locked == false && request.resource.data.lockedBy == ''
+              && request.resource.data.lockedAt == null);
+      // Rechte vergeben: nie an sich selbst.
+      allow update: if can('addAdmins') && uid != request.auth.uid
+        && changed().hasOnly(['rights', 'trusted'])
+        && request.resource.data.trusted is bool
+        && request.resource.data.rights.keys().hasOnly(rights(false).keys())
+        && request.resource.data.rights.keys().size() == rights(false).size()
+        && request.resource.data.rights.values().toSet().hasOnly([true, false]);
+      // Liste der veröffentlichten Einträge pflegen.
+      allow update: if (can('approveEntries') || can('deleteEntries'))
+        && changed().hasOnly(['entries']) && request.resource.data.entries is list;
+    }
+
+    // users/_namen reserviert jeden Benutzernamen genau einmal (Name klein → uid).
+    // Niemand außer Admins kann die Liste lesen; ein vergebener Name wird beim Schreiben abgelehnt.
+    match /users/_namen {
+      function myName() { return getAfter(userPath(request.auth.uid)).data.username.lower(); }
+      function firstName() {
+        return !exists(userPath(request.auth.uid)) || !('rights' in me());
+      }
+      allow create: if signedIn() && firstName()
+        && request.resource.data.keys().hasOnly([myName()])
+        && request.resource.data[myName()] == request.auth.uid;
+      allow update: if signedIn() && firstName()
+        && !(myName() in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([myName()])
+        && request.resource.data[myName()] == request.auth.uid;
+    }
+    match /banned/{uid} { allow get: if signedIn() && request.auth.uid == uid; }
+    match /trusted/{uid} { allow get: if signedIn() && request.auth.uid == uid; }
 
     match /facilities/{fid} {
       function safeFields() { return ['phone', 'note', 'district', 'altNames']; }
@@ -106,7 +142,7 @@ service cloud.firestore {
       function approveChange() {
         let id = request.resource.data.lastChangeId;
         return active()
-          && (isAdmin() || (isTrusted() && resource.data.authorUid == request.auth.uid))
+          && (can('approveChanges') || (me().trusted == true && resource.data.authorUid == request.auth.uid))
           && resource.data.status == 'approved'
           && change(id).status == 'pending'
           && change(id).authorUid != request.auth.uid
@@ -120,10 +156,13 @@ service cloud.firestore {
 
       // Neuen Eintrag freigeben, archivieren, wiederherstellen, Prüfhinweis entfernen.
       function adminStatus() {
-        return isAdmin()
+        return can('approveEntries')
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'verifiedAt', 'underReview'])
-          && request.resource.data.status in ['approved', 'archived'];
+          && request.resource.data.status in ['approved', 'archived']
+          // Beim Veröffentlichen wird die Eintrags-ID beim Autor vermerkt.
+          && (resource.data.status != 'submitted' || request.resource.data.status != 'approved'
+            || getAfter(userPath(resource.data.authorUid)).data.entries.hasAll([fid]));
       }
 
       function flagForReview() {
@@ -134,7 +173,7 @@ service cloud.firestore {
 
       allow read: if resource.data.status == 'approved'
         || (verified() && resource.data.authorUid == request.auth.uid)
-        || isAdmin();
+        || isStaff();
 
       allow create: if active()
         && request.resource.data.keys().hasOnly(['type','name','altNames','address','city','district',
@@ -150,9 +189,9 @@ service cloud.firestore {
 
       allow update: if safeEdit() || approveChange() || adminStatus() || flagForReview();
 
-      // Autoren löschen nur vor der Freigabe. Danach wird nur noch archiviert.
-      allow delete: if active() && resource.data.status == 'submitted'
-        && (resource.data.authorUid == request.auth.uid || isAdmin());
+      // Autoren löschen nur vor der Freigabe, danach nur Admins mit "deleteEntries".
+      allow delete: if can('deleteEntries')
+        || (active() && resource.data.status == 'submitted' && resource.data.authorUid == request.auth.uid);
 
       match /changes/{cid} {
         function parent() { return get(/databases/$(database)/documents/facilities/$(fid)).data; }
@@ -186,7 +225,7 @@ service cloud.firestore {
                .hasOnly(['status','decidedBy','decidedAt'])
           && request.resource.data.decidedBy == request.auth.uid
           && request.resource.data.decidedAt == request.time
-          && (isAdmin() || (isTrusted() && parent().authorUid == request.auth.uid))
+          && (can('approveChanges') || (me().trusted == true && parent().authorUid == request.auth.uid))
           && (request.resource.data.status == 'rejected'
             || (request.resource.data.status == 'approved'
               && getAfter(/databases/$(database)/documents/facilities/$(fid)).data.lastChangeId == cid));
@@ -206,8 +245,8 @@ service cloud.firestore {
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000
         && request.resource.data.facilityId is string && request.resource.data.facilityId.size() <= 120
         && request.resource.data.facilityName is string && request.resource.data.facilityName.size() <= 120;
-      allow read: if isAdmin();
-      allow update: if isAdmin()
+      allow read: if can('handleReports');
+      allow update: if can('handleReports')
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       allow delete: if false;
     }
