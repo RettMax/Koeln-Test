@@ -274,6 +274,7 @@ main {
   padding: 0 16px max(20px, env(safe-area-inset-bottom));
 }
 .panel-body > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+.panel-body.free { scroll-snap-type: none; }
 .below { scroll-snap-align: start; padding-top: 12px; }
 .location-status { font-size: 13px; color: var(--muted); margin: 12px 0 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -464,6 +465,7 @@ footer {
 .entrance-hint { font-size: 14px; font-weight: 800; color: #86efac; }
 .entrance-hint small { display: block; font-weight: 400; color: #fed7aa; }
 .entrance-btn { display: block; width: 100%; margin-top: 8px; }
+.entrance-btn[aria-pressed="true"] { border-color: #4d8dff; background: #1d3557; }
 .entrance-btn small { display: block; font-weight: 400; color: var(--muted); }
 
 /* Anmeldung */

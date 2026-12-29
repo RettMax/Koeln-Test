@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
 </head>
  
 <body class="map-page">
@@ -176,7 +176,7 @@ function drawMap(items, selected){
     selected.f.entrances.filter(e => e !== selected.target).forEach(e => {
       const title = selected.f.name + " – " + e.label;
       L.marker([e.lat, e.lon], { icon: dot(14, "entrance"), title, alt: title })
-        .on("click", () => openNavModal(e.lat, e.lon, title, addressOf(selected.f, e)))
+        .on("click", () => chooseEntrance(selected, e))
         .addTo(markers);
     });
   }
@@ -192,7 +192,7 @@ function focusMap(selected){
     map.fitBounds([[userPosition.lat, userPosition.lon], point],
       { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: 15, animate: true });
   } else {
-    map.setView(point, 12, { animate: true });
+    map.setView(point, chosen.has(selected.f.id) ? 16 : 12, { animate: true });
   }
 }
 
@@ -210,6 +210,7 @@ function distanceKm(a,b,c,d){
 let userPosition = null;
 let category = "ZNA";
 let selectedId = null;
+const chosen = new Map(); // von Hand gewählte Zufahrt je Einrichtung
 
 const grid = document.getElementById("grid");
 const empty = document.getElementById("empty");
@@ -246,7 +247,37 @@ function lock(id){
 }
 
 const cardOf = id => [...grid.children].find(card => card.dataset.id === id);
-const center = (card, behavior = "smooth") => card?.scrollIntoView({ block: "center", behavior });
+// Solange "Mehr" offen ist, wird nicht eingerastet, damit man frei darin scrollen kann.
+const syncSnap = () => scroller.classList.toggle("free", Boolean(grid.querySelector("details[open]")));
+
+// Klappt andere Einträge zu, ohne dass die Liste unter dem Finger verspringt.
+function closeOthers(keep){
+  const before = keep.getBoundingClientRect().top;
+  grid.querySelectorAll("details[open]").forEach(d => { if (!keep.contains(d)) d.open = false; });
+  scroller.scrollTop += keep.getBoundingClientRect().top - before;
+  syncSnap();
+}
+
+function center(card, behavior = "smooth"){
+  if (!card) return;
+  closeOthers(card);
+  card.scrollIntoView({ block: card.querySelector("details[open]") ? "start" : "center", behavior });
+}
+
+// Wählt eine Zufahrt aus. Navigiert wird erst über "Navigation starten".
+function chooseEntrance(item, e){
+  chosen.set(item.f.id, e.id);
+  item.target = e;
+  if (item.match?.entrance !== e) item.match = null;
+  if (userPosition) item.dist = distanceKm(userPosition.lat, userPosition.lon, e.lat, e.lon);
+  const old = cardOf(item.f.id);
+  const card = itemCard(item);
+  card.querySelector("details").open = Boolean(old.querySelector("details[open]"));
+  old.replaceWith(card);
+  syncSnap();
+  lock(item.f.id);
+  center(card);
+}
 
 // Eingerastet wird der Eintrag, der gerade in der Mitte der Liste steht.
 function lockMiddle(){
@@ -258,7 +289,10 @@ function lockMiddle(){
     const gap = Math.max(r.top - mid, mid - r.bottom, 0);
     if (gap < bestGap) { best = card; bestGap = gap; }
   }
-  if (best && best.dataset.id !== selectedId) lock(best.dataset.id);
+  if (best && best.dataset.id !== selectedId) {
+    closeOthers(best);
+    lock(best.dataset.id);
+  }
 }
 
 let scrollTimer;
@@ -284,7 +318,9 @@ function render(){
     .filter(({ f, match }) => !q || match ||
       [f.name, f.district, f.note, ...f.entrances.map(e => addressOf(f, e))].some(v => normalizeText(v).includes(q)))
     .map(x => {
-      const target = x.match?.entrance ?? x.f.entrances[0];
+      const picked = x.f.entrances.find(e => e.id === chosen.get(x.f.id));
+      const target = picked ?? x.match?.entrance ?? x.f.entrances[0];
+      if (picked && picked !== x.match?.entrance) x.match = null;
       const dist = userPosition
         ? distanceKm(userPosition.lat, userPosition.lon, target.lat, target.lon)
         : undefined;
@@ -296,6 +332,7 @@ function render(){
   shown = items;
   grid.replaceChildren(...items.map(itemCard));
   empty.style.display = items.length ? "none" : "block";
+  syncSnap();
   fitList();
   scroller.scrollTop = 0;
   lock(selectedId);
@@ -314,7 +351,7 @@ function itemCard(item){
   card.dataset.id = f.id;
 
   const specialties = [...new Set(f.entrances.flatMap(e => e.specialties))];
-  const others = f.entrances.filter(e => e !== target);
+  const others = f.entrances.length - 1;
 
   card.innerHTML = `
     <div class="card-head">
@@ -328,7 +365,7 @@ function itemCard(item){
     <div class="addr">${esc(addressOf(f, target))}</div>
     <button class="btn route nav-btn" type="button">Navigation starten</button>
     <details class="more">
-      <summary>${others.length ? `Mehr · andere Zufahrt (${others.length})` : "Mehr"}</summary>
+      <summary>${others ? `Mehr · andere Zufahrt (${others})` : "Mehr"}</summary>
       ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
       ${specialties.length ? `<p><b>Fachrichtungen:</b> ${specialties.map(esc).join(" · ")}</p>` : ""}
       <div class="entrances"></div>
@@ -351,13 +388,21 @@ function itemCard(item){
     setTimeout(() => btn.textContent = "Adresse kopieren", 1000);
   });
 
-  others.forEach(e => {
+  if (others) f.entrances.forEach(e => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = "btn copy entrance-btn";
-    btn.innerHTML = `${esc(e.label)}${e.specialties.length ? `<small>${e.specialties.map(esc).join(" · ")}</small>` : ""}`;
-    btn.addEventListener("click", () => navigateTo(f, e));
+    btn.setAttribute("aria-pressed", String(e === target));
+    btn.innerHTML = `${esc(e.label)}${e === target ? " ✓" : ""}${e.specialties.length ? `<small>${e.specialties.map(esc).join(" · ")}</small>` : ""}`;
+    btn.addEventListener("click", () => chooseEntrance(item, e));
     card.querySelector(".entrances").appendChild(btn);
   });
+
+  card.querySelector("summary").addEventListener("click", () => setTimeout(() => {
+    lock(f.id);
+    center(card);
+    syncSnap();
+  }));
 
   // Antippen (neben den Knöpfen) holt den Eintrag in die Mitte.
   card.addEventListener("click", event => {
@@ -392,11 +437,12 @@ document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", (
   btn.classList.add("active");
   category = btn.dataset.cat;
   selectedId = null;
+  chosen.clear();
   search.value = "";
   render();
 }));
 
-search.addEventListener("input", () => { selectedId = null; render(); });
+search.addEventListener("input", () => { selectedId = null; chosen.clear(); render(); });
 
 fetch("data/koeln.json")
   .then(response => {
