@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 </head>
  
 <body class="map-page">
@@ -247,23 +247,60 @@ function lock(id){
 }
 
 const cardOf = id => [...grid.children].find(card => card.dataset.id === id);
-// Offene Einträge, die höher als die Liste sind, werden innen frei gescrollt.
-const openCard = () => grid.querySelector("details[open]")?.closest(".card");
-const isTall = card => Boolean(card) && card.offsetHeight > scroller.clientHeight;
-const syncSnap = () => scroller.classList.toggle("free", isTall(openCard()));
+// "Mehr": Nur dieser Eintrag bleibt sichtbar, bis er wieder geschlossen wird.
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let busy = false; // während einer Animation
+const openCard = () => grid.querySelector(".card.open");
+const others = card => [...grid.children, locationStatus, document.querySelector(".below")].filter(el => el !== card);
+const animate = (el, frames, ms, fill = "none") =>
+  el.animate(frames, { duration: calm ? 0 : ms, easing: "cubic-bezier(.2,.8,.2,1)", fill });
 
-// Klappt andere Einträge zu, ohne dass die Liste unter dem Finger verspringt.
-function closeOthers(keep){
-  const before = keep.getBoundingClientRect().top;
-  grid.querySelectorAll("details[open]").forEach(d => { if (!keep.contains(d)) d.open = false; });
-  scroller.scrollTop += keep.getBoundingClientRect().top - before;
-  syncSnap();
+// Lässt die Karte von ihrer alten Lage und Höhe in die neue gleiten.
+async function glide(card, from){
+  const to = card.getBoundingClientRect();
+  card.style.overflow = "hidden";
+  await animate(card, [
+    { transform: `translateY(${from.top - to.top}px)`, height: from.height + "px" },
+    { transform: "none", height: to.height + "px" }
+  ], 340).finished;
+  card.style.overflow = "";
 }
 
-function center(card, behavior = "smooth"){
+async function openDetails(card){
+  if (busy) return;
+  busy = true;
+  lock(card.dataset.id);
+  const fades = others(card).map(el => animate(el, [{ opacity: 0, offset: 1 }], 180, "forwards"));
+  await Promise.all(fades.map(f => f.finished));
+  const from = card.getBoundingClientRect();
+  card.classList.add("open");
+  card.querySelector("details").open = true;
+  scroller.classList.add("focused");
+  scroller.scrollTop = 0;
+  fades.forEach(f => f.cancel());
+  await glide(card, from);
+  busy = false;
+}
+
+async function closeDetails(){
+  const card = openCard();
+  if (!card || busy) return;
+  busy = true;
+  const from = card.getBoundingClientRect();
+  card.classList.remove("open");
+  card.querySelector("details").open = false;
+  scroller.classList.remove("focused");
+  fitList();
+  card.scrollIntoView({ block: "center", behavior: "auto" });
+  others(card).forEach(el => animate(el, [{ opacity: 0, offset: 0 }], 340));
+  await glide(card, from);
+  busy = false;
+}
+
+async function center(card){
   if (!card) return;
-  closeOthers(card);
-  card.scrollIntoView({ block: card.querySelector("details[open]") && isTall(card) ? "start" : "center", behavior });
+  await closeDetails();
+  card.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 // Wählt eine Zufahrt aus. Navigiert wird erst über "Navigation starten".
@@ -274,11 +311,13 @@ function chooseEntrance(item, e){
   if (userPosition) item.dist = distanceKm(userPosition.lat, userPosition.lon, e.lat, e.lon);
   const old = cardOf(item.f.id);
   const card = itemCard(item);
-  card.querySelector("details").open = Boolean(old.querySelector("details[open]"));
+  const wasOpen = old.classList.contains("open");
+  card.classList.toggle("open", wasOpen);
+  card.querySelector("details").open = wasOpen;
   old.replaceWith(card);
-  syncSnap();
   lock(item.f.id);
-  center(card);
+  if (wasOpen) scroller.scrollTo({ top: 0, behavior: "smooth" });
+  else center(card);
 }
 
 // Eingerastet wird der Eintrag, der gerade in der Mitte der Liste steht.
@@ -291,46 +330,16 @@ function lockMiddle(){
     const gap = Math.max(r.top - mid, mid - r.bottom, 0);
     if (gap < bestGap) { best = card; bestGap = gap; }
   }
-  if (best && best.dataset.id !== selectedId) {
-    closeOthers(best);
-    lock(best.dataset.id);
-  }
-}
-
-// Kanten eines langen offenen Eintrags: wenig darüber hinaus federt zurück,
-// ab einem Viertel der Listenhöhe geht es zum Nachbarn.
-function settleEdge(){
-  const card = openCard();
-  const box = scroller.getBoundingClientRect();
-  const r = card.getBoundingClientRect();
-  const below = box.bottom - r.bottom;
-  const above = r.top - box.top;
-  const [over, next] = below > above
-    ? [below, card.nextElementSibling]
-    : [above, card.previousElementSibling];
-  if (over < 2 || !next) return;
-  if (over < box.height / 4) {
-    scroller.scrollBy({ top: below > above ? -over : over, behavior: "smooth" });
-  } else {
-    center(next);
-    lock(next.dataset.id);
-  }
+  if (best && best.dataset.id !== selectedId) lock(best.dataset.id);
 }
 
 let scrollTimer;
-let touching = false;
-function settle(){
+scroller.addEventListener("scroll", () => {
   clearTimeout(scrollTimer);
   scrollTimer = setTimeout(() => {
-    if (touching) return;
-    if (scroller.classList.contains("free")) settleEdge();
-    else lockMiddle();
-  }, 100);
-}
-scroller.addEventListener("scroll", settle, { passive: true });
-scroller.addEventListener("touchstart", () => touching = true, { passive: true });
-["touchend", "touchcancel"].forEach(type =>
-  scroller.addEventListener(type, () => { touching = false; settle(); }, { passive: true }));
+    if (!busy && !openCard()) lockMiddle();
+  }, 80);
+}, { passive: true });
 
 // Abstand oben, damit auch der erste Eintrag in der Mitte stehen kann.
 function fitList(){
@@ -338,7 +347,11 @@ function fitList(){
   const status = locationStatus.offsetHeight + 16;
   grid.style.paddingTop = first ? Math.max(0, (scroller.clientHeight - first.offsetHeight) / 2 - status) + "px" : "0";
 }
-window.addEventListener("resize", () => { fitList(); center(cardOf(selectedId), "auto"); });
+window.addEventListener("resize", () => {
+  if (openCard()) return;
+  fitList();
+  cardOf(selectedId)?.scrollIntoView({ block: "center" });
+});
 
 function render(){
   const q = normalizeText(search.value.trim());
@@ -363,7 +376,7 @@ function render(){
   shown = items;
   grid.replaceChildren(...items.map(itemCard));
   empty.style.display = items.length ? "none" : "block";
-  syncSnap();
+  scroller.classList.remove("focused");
   fitList();
   scroller.scrollTop = 0;
   lock(selectedId);
@@ -396,7 +409,7 @@ function itemCard(item){
     <div class="addr">${esc(addressOf(f, target))}</div>
     <button class="btn route nav-btn" type="button">Navigation starten</button>
     <details class="more">
-      <summary>${others ? `Mehr · andere Zufahrt (${others})` : "Mehr"}</summary>
+      <summary><span class="when-closed">${others ? `Mehr · andere Zufahrt (${others})` : "Mehr"}</span><span class="when-open">Weniger</span></summary>
       ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
       ${specialties.length ? `<p><b>Fachrichtungen:</b> ${specialties.map(esc).join(" · ")}</p>` : ""}
       <div class="entrances"></div>
@@ -404,7 +417,8 @@ function itemCard(item){
         <button class="link-btn copy-btn" type="button">Adresse kopieren</button>
         <button class="link-btn report-btn" type="button">Eintrag melden</button>
       </div>
-    </details>`;
+    </details>
+    <button class="btn copy close-btn" type="button">Schließen</button>`;
 
   const report = card.querySelector(".report-btn");
   report.dataset.id = f.id;
@@ -429,15 +443,16 @@ function itemCard(item){
     card.querySelector(".entrances").appendChild(btn);
   });
 
-  card.querySelector("summary").addEventListener("click", () => setTimeout(() => {
-    lock(f.id);
-    center(card);
-    syncSnap();
-  }));
+  card.querySelector("summary").addEventListener("click", event => {
+    event.preventDefault();
+    if (card.classList.contains("open")) closeDetails();
+    else openDetails(card);
+  });
+  card.querySelector(".close-btn").addEventListener("click", closeDetails);
 
   // Antippen (neben den Knöpfen) holt den Eintrag in die Mitte.
   card.addEventListener("click", event => {
-    if (!event.target.closest("button, details")) center(card);
+    if (!openCard() && !event.target.closest("button, details")) center(card);
   });
 
   return card;

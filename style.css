@@ -274,7 +274,13 @@ main {
   padding: 0 16px max(20px, env(safe-area-inset-bottom));
 }
 .panel-body > * { max-width: 640px; margin-left: auto; margin-right: auto; }
-.panel-body.free { scroll-snap-type: none; }
+.panel-body.focused { scroll-snap-type: none; }
+.focused > .location-status, .focused > .below, .focused .card:not(.open) { display: none; }
+.focused .results { padding-top: 0 !important; margin-top: 10px; }
+.results .card > * { flex-shrink: 0; }
+.when-open, .close-btn, .card.open .when-closed { display: none; }
+.card.open .when-open { display: inline; }
+.results .card.open .close-btn { display: block; flex: none; position: sticky; bottom: 10px; min-height: 48px; box-shadow: 0 -8px 20px var(--panel); }
 .below { scroll-snap-align: start; padding-top: 12px; }
 .location-status { font-size: 13px; color: var(--muted); margin: 12px 0 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
