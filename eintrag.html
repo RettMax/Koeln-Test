@@ -2,16 +2,23 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#10151c">
-  <title>Eintrag anlegen – RettMax Köln</title>
+  <title>Eintrag anlegen – RettMax</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="RettMax">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="app.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="auth-page">
   <header>
     <div class="top">
-      <a class="brand" href="index.html"><img src="RettMax.png" alt="" class="brand-logo"><span>RettMax</span> Köln</a>
+      <a class="brand" href="index.html"><img src="RettMax.png" alt="" class="brand-logo"><span>RettMax</span></a>
       <a class="auth-back" href="index.html">Zurück zur Übersicht</a>
     </div>
   </header>
@@ -28,7 +35,7 @@
       <label for="street">Straße und Hausnummer</label>
       <input id="street" maxlength="150" required>
       <label for="city">PLZ und Ort</label>
-      <input id="city" maxlength="80" value="Köln" required>
+      <input id="city" maxlength="80" required>
       <label for="district">Stadtteil</label>
       <input id="district" maxlength="80">
       <label for="phone">Telefon</label>

@@ -660,3 +660,15 @@ dialog.sheet:not([open]) { display: none; }
 dialog.sheet::backdrop { background: rgba(0, 0, 0, .75); }
 dialog.sheet .btn { flex: none; width: 100%; min-height: 48px; touch-action: manipulation; }
 dialog.sheet .modal-close { margin-top: 10px; }
+
+/* App auf dem Handy: nur die Karte zoomt, nichts federt oder vergrößert sich. */
+html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+/* Unter 16px zoomt das iPhone beim Antippen eines Feldes hinein. */
+input:not(.search), select, textarea { font-size: 16px !important; }
+#list .search { font-size: 16px; }
+button, a, summary, label { -webkit-tap-highlight-color: transparent; }
+button, .btn, .tab, summary { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Querformat: Abstand zur Notch. */
+.map-top { left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); }
+.top, main:not(.panel) { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+.panel-body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
