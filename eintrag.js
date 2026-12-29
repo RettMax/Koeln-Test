@@ -167,7 +167,7 @@ async function loadMine(user) {
 
 async function loadKnown() {
   const [local, live] = await Promise.all([
-    fetch("data/koeln.json").then((r) => r.json()),
+    fetch("data/koeln.json?v=3").then((r) => r.json()),
     getDocs(query(collection(db, "facilities"), where("status", "==", "approved")))
   ]);
   specialties = local.specialties;

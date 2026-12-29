@@ -505,7 +505,7 @@ document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", (
 
 search.addEventListener("input", () => { selectedId = null; chosen.clear(); render(); });
 
-fetch("data/koeln.json")
+fetch("data/koeln.json?v=3")
   .then(response => {
     if (!response.ok) throw new Error(response.status);
     return response.json();
