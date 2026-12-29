@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
  
 <body class="map-page">
@@ -247,8 +247,10 @@ function lock(id){
 }
 
 const cardOf = id => [...grid.children].find(card => card.dataset.id === id);
-// Solange "Mehr" offen ist, wird nicht eingerastet, damit man frei darin scrollen kann.
-const syncSnap = () => scroller.classList.toggle("free", Boolean(grid.querySelector("details[open]")));
+// Offene Einträge, die höher als die Liste sind, werden innen frei gescrollt.
+const openCard = () => grid.querySelector("details[open]")?.closest(".card");
+const isTall = card => Boolean(card) && card.offsetHeight > scroller.clientHeight;
+const syncSnap = () => scroller.classList.toggle("free", isTall(openCard()));
 
 // Klappt andere Einträge zu, ohne dass die Liste unter dem Finger verspringt.
 function closeOthers(keep){
@@ -261,7 +263,7 @@ function closeOthers(keep){
 function center(card, behavior = "smooth"){
   if (!card) return;
   closeOthers(card);
-  card.scrollIntoView({ block: card.querySelector("details[open]") ? "start" : "center", behavior });
+  card.scrollIntoView({ block: card.querySelector("details[open]") && isTall(card) ? "start" : "center", behavior });
 }
 
 // Wählt eine Zufahrt aus. Navigiert wird erst über "Navigation starten".
@@ -295,11 +297,40 @@ function lockMiddle(){
   }
 }
 
+// Kanten eines langen offenen Eintrags: wenig darüber hinaus federt zurück,
+// ab einem Viertel der Listenhöhe geht es zum Nachbarn.
+function settleEdge(){
+  const card = openCard();
+  const box = scroller.getBoundingClientRect();
+  const r = card.getBoundingClientRect();
+  const below = box.bottom - r.bottom;
+  const above = r.top - box.top;
+  const [over, next] = below > above
+    ? [below, card.nextElementSibling]
+    : [above, card.previousElementSibling];
+  if (over < 2 || !next) return;
+  if (over < box.height / 4) {
+    scroller.scrollBy({ top: below > above ? -over : over, behavior: "smooth" });
+  } else {
+    center(next);
+    lock(next.dataset.id);
+  }
+}
+
 let scrollTimer;
-scroller.addEventListener("scroll", () => {
+let touching = false;
+function settle(){
   clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(lockMiddle, 80);
-}, { passive: true });
+  scrollTimer = setTimeout(() => {
+    if (touching) return;
+    if (scroller.classList.contains("free")) settleEdge();
+    else lockMiddle();
+  }, 100);
+}
+scroller.addEventListener("scroll", settle, { passive: true });
+scroller.addEventListener("touchstart", () => touching = true, { passive: true });
+["touchend", "touchcancel"].forEach(type =>
+  scroller.addEventListener(type, () => { touching = false; settle(); }, { passive: true }));
 
 // Abstand oben, damit auch der erste Eintrag in der Mitte stehen kann.
 function fitList(){
