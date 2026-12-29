@@ -297,7 +297,7 @@ test("Normale Nutzer können jedes importierte Ziel bearbeiten", async () => {
     for (const [kind, after] of Object.entries(edits)) {
       const current = (await getDoc(doc(d, "facilities", id))).data();
       try {
-        await saveEdit(d, { uid: "u1" }, account("u1"), id, current, { ...after, phone: kind === "Telefon" ? after.phone : current.phone, note: kind === "beides" ? after.note : current.note });
+        await saveEdit(d, { uid: "u1" }, account("u1"), id, current, { ...after, phone: kind === "Telefon" ? after.phone : current.phone, note: kind === "beides" ? after.note : current.note }, "Testgrund");
       } catch (error) {
         failed.push(`${id} ${kind}: ${error.code} ${error.message}`.slice(0, 250));
       }
