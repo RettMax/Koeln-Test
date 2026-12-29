@@ -23,5 +23,4 @@ Zufahrten und Fachrichtungen müssen noch fachlich geprüft werden.
 - Wochenlimit, Quarantäne, Kontosperre
 - Automatisches Freischalten nach 14 Tagen und 3 Beiträgen (bis dahin `trusted`)
 
-**Achtung:** `firestore.rules` noch nicht veröffentlichen. Dashboard und Server-Seiten
-des Prototyps funktionieren mit den neuen Regeln nicht mehr.
+**Achtung:** Die Oberfläche (`index.html`) nutzt diese Datenbank noch nicht.

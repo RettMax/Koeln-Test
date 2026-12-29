@@ -1,8 +1,8 @@
-// Erzeugt data/koeln.json aus den Listen in koeln.html.
+// Erzeugt data/koeln.json aus den Listen in index.html.
 // Aufruf: node scripts/migrate-koeln.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 
-const html = readFileSync(new URL("../koeln.html", import.meta.url), "utf8");
+const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const grab = (name) =>
   new Function("return " + html.match(new RegExp(`const ${name} = (\\[[\\s\\S]*?\\n\\]);`))[1])();
 const data = grab("data");
