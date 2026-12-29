@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=6">
 </head>
  
 <body style="background-color: #080d18;">
@@ -118,92 +118,23 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
 <script>
-const data = [
-  {cat:"ZNA", name:"Uniklinik Köln – Zentrale Notaufnahme", area:"Lindenthal", addr:"Kerpener Str. 64, 50937 Köln", lat:50.92292223864161, lon:6.916368667068342, note:"Zentrale Notaufnahme.", src:"https://www.uk-koeln.de/"},
-  {cat:"ZNA", name:"Krankenhaus der Augustinerinnen – Severinsklösterchen", area:"Südstadt", addr:"Jakobstraße 27–31, 50678 Köln", lat:50.92525870832905, lon:6.956098042880355, note:"Zentrale Notaufnahme.", src:"https://www.severinskloesterchen.de/"},
-  {cat:"ZNA", name:"Cellitinnen-Krankenhaus St. Franziskus", area:"Ehrenfeld", addr:"Schönsteinstraße 63, 50825 Köln", lat:50.95438987999637, lon:6.9185825477763245, note:"Zentrale Notaufnahme.", src:"https://www.stfranziskus.de/"},
-  {cat:"ZNA", name:"Cellitinnen-Krankenhaus Heilig Geist", area:"Longerich", addr:"Graseggerstraße 105, 50737 Köln", lat:50.99259425511963, lon:6.9253353984384445, note:"Zentrale Notaufnahme.", src:"https://www.cellitinnenhaeuser.de/"},
-  {cat:"ZNA", name:"Cellitinnen-Krankenhaus St. Hildegardis", area:"Lindenthal", addr:"Bachemer Str. 29–33, 50931 Köln", lat:50.9311852173975, lon:6.924851444354543, note:"Zentrale Notaufnahme.", src:"https://kliniknrw.de/"},
-  {cat:"ZNA", name:"Cellitinnen-Krankenhaus St. Vinzenz", area:"Nippes", addr:"Merheimer Str. 221–223, 50733 Köln", lat:50.96640903370674, lon:6.945449767167576, note:"Zentrale Notaufnahme.", src:"https://kliniknrw.de/"},
-  {cat:"ZNA", name:"Cellitinnen-Krankenhaus St. Antonius", area:"Bayenthal", addr:"Schillerstraße 23, 50968 Köln", lat:50.91076516903556, lon:6.965919620165635, note:"Zentrale Notaufnahme.", src:"https://www.cellitinnenhaeuser.de/"},
-  {cat:"ZNA", name:"Krankenhaus Köln-Merheim", area:"Merheim", addr:"Ostmerheimer Str. 200, 51109 Köln", lat:50.93928370803274, lon:7.050980414959772, note:"Zentrale Notaufnahme.", src:"https://www.kliniken-koeln.de/"},
-  {cat:"ZNA", name:"Krankenhaus Köln-Holweide", area:"Holweide", addr:"Neufelder Str. 32, 51067 Köln", lat:50.96811041227369, lon:7.057477637262467, note:"Zentrale Notaufnahme.", src:"https://www.kliniken-koeln.de/"},
-  {cat:"ZNA", name:"Kinderkrankenhaus Amsterdamer Straße", area:"Niehl", addr:"Amsterdamer Str. 59, 50735 Köln", lat:50.96282191795978, lon:6.968082321751901, note:"Pädiatrische Notaufnahme / Kinderklinik.", src:"https://www.kliniken-koeln.de/"},
-  {cat:"ZNA", name:"Krankenhaus Porz am Rhein", area:"Porz", addr:"Urbacher Weg 19, 51149 Köln", lat:50.89319826982881, lon:7.05126170995884, note:"Zentrale Notaufnahme.", src:"https://www.kh-porz.de/"},
-  {cat:"ZNA", name:"St. Elisabeth-Krankenhaus Köln-Hohenlind", area:"Lindenthal", addr:"Werthmannstraße 1, 50935 Köln", lat:50.924135204538366, lon:6.897478143101046, note:"Zentrale Notaufnahme.", src:"https://www.hohenlind.de/"},
-  {cat:"ZNA", name:"St. Marien-Hospital Köln", area:"Innenstadt", addr:"Kunibertskloster 11–13, 50668 Köln", lat:50.94802132932269, lon:6.9627386113183585, note:"Zentrale Notaufnahme.", src:"https://www.st-marien-hospital.de/"},
-  {cat:"ZNA", name:"Evangelisches Krankenhaus Köln-Kalk", area:"Kalk", addr:"Buchforststraße 2, 51103 Köln", lat:50.940564800021995, lon:7.009114634510572, note:"Zentrale Notaufnahme.", src:"https://www.evkk.de/"},
-  {cat:"ZNA", name:"Eduardus-Krankenhaus Köln", area:"Deutz", addr:"Custodisstraße 3–17, 50679 Köln", lat:50.93340212848803, lon:6.981755420761927, note:"Zentrale Notaufnahme.", src:"https://www.eduardus.de/"},
-  {cat:"ZNA", name:"LVR-Klinik Köln", area:"Merheim", addr:"Wilhelm-Griesinger-Straße 23, 51109 Köln", lat:50.93612422966737, lon:7.052211908391335, note:"Psychiatrische Notfallaufnahme.", src:"https://klinik-koeln.lvr.de/"},
+// Alle Einrichtungen und Zufahrten stehen in data/koeln.json.
+let facilities = [];
 
-  {cat:"Dialyse", name:"KfH-Nierenzentrum Köln-Porz", area:"Porz", addr:"Urbacher Weg 19, 51149 Köln", lat:50.89320024391656, lon:7.050238988082212, note:"KfH Dialysezentrum.", src:"https://www.kfh.de/"},
-  {cat:"Dialyse", name:"KfH-Nierenzentrum Köln-Bayenthal", area:"Bayenthal", addr:"Bernhardstr. 110, 50968 Köln", lat:50.90999917221081, lon:6.967746715448602, note:"KfH Dialysezentrum.", src:"https://www.kfh.de/"},
-  {cat:"Dialyse", name:"KfH-Nierenzentrum Köln-Mülheim", area:"Mülheim", addr:"Böckingstr. 54–56, 51063 Köln", lat:50.9712669045908, lon:7.005393730492668, note:"KfH Dialysezentrum.", src:"https://www.kfh.de/"},
-  {cat:"Dialyse", name:"KfH-Nierenzentrum Köln-Merheim", area:"Merheim", addr:"Ostmerheimer Str. 200, 51109 Köln", lat:50.93859118706077, lon:7.050925315236613, note:"KfH Dialysezentrum.", src:"https://www.kfh.de/"},
+// Einträge und Zufahrten werden später von Nutzern gepflegt: immer maskieren.
+function esc(v){
+  return String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
 
-  {cat:"Wachen", name:"Feuer- und Rettungswache 1 Innenstadt", area:"Innenstadt", addr:"Agrippastraße 18, 50676 Köln", lat:50.934126292360574, lon:6.953771954754972, note:"Berufsfeuerwehr Köln.", src:"https://www.feuerwehr-nrw.de/koeln"},
-  {cat:"Wachen", name:"Feuer- und Rettungswache 4 Ehrenfeld", area:"Ehrenfeld", addr:"Äußere Kanalstraße 67, 50827 Köln", lat:50.957671270758574, lon:6.903821956535165, note:"Berufsfeuerwehr Köln.", src:"https://www.feuerwehr-nrw.de/koeln"},
-  {cat:"Wachen", name:"DRK Köln Rettungswache OJS", area:"Ehrenfeld", addr:"Oskar-Jäger-Straße 40, 50825 Köln", lat:50.94094815352936, lon:6.909884110613223, note:"Deutsches Rotes Kreuz.", src:"https://www.feuerwehr-nrw.de/koeln"},
+const addressOf = (f, e) => e.address || f.address;
+const hasUncheckedCoords = f => f.entrances.some(e => e.hint === "Koordinaten ungeprüft");
 
-  {cat:"Weitere", name:"Uniklinik – Bettenhaus", area:"Lindenthal", addr:"Joseph-Stelzmann-Str. 22, 50931 Köln", lat:50.924555710281275, lon:6.920347749250396, note:"Bettenhaus / Herzzentrum / CIO", src:"https://www.uk-koeln.de/"},
-  {cat:"Weitere", name:"Uniklinik – Anfahrt 1", area:"Lindenthal", addr:"Joseph-Stelzmann-Str. 50, 50931 Köln", lat:50.925939084197694, lon:6.919528762258705, note:"HNO / Augen", src:"https://www.uk-koeln.de/"},
-  {cat:"Weitere", name:"Uniklinik – Anfahrt 2", area:"Lindenthal", addr:"Joseph-Stelzmann-Str. 50, 50931 Köln", lat:50.92538604038235, lon:6.915177478374775, note:"Strahlen / Psych / Neuro / Kinder", src:"https://www.uk-koeln.de/"},
-  {cat:"Weitere", name:"Uniklinik – Frauenklinik", area:"Lindenthal", addr:"Robert-Koch-Str. 10, 50931 Köln", lat:50.92459392141122, lon:6.923215211085099, note:"Frauenklinik.", src:"https://www.uk-koeln.de/"},
-  {cat:"Weitere", name:"Alexianer Krankenhaus Köln", area:"Porz-Ensen", addr:"Kölner Straße 64, 51149 Köln", lat:50.897428678685, lon:7.042580905906541, note:"Haupteingang.", src:"https://www.alexianer-koeln.de/"}
-];
-
-const specialtyData = [
-  {name:"Uniklinik Köln", addr:"Kerpener Str. 62, 50937 Köln", lat:50.92292223864161, lon:6.916368667068342,
-   specialties:["Allgemeinmedizin","Anästhesiologie","Augenheilkunde","Chirurgie","Dermatologie","Gynäkologie","HNO","Innere Medizin","Kardiologie","Neurologie","Neurochirurgie","Nephrologie","Onkologie","Orthopädie","Psychiatrie","Urologie","Pädiatrie"]},
-  {name:"Krankenhaus Köln-Merheim", addr:"Ostmerheimer Str. 200, 51109 Köln", lat:50.93928370803274, lon:7.050980414959772,
-   specialties:["Anästhesiologie","Chirurgie","Gynäkologie","Innere Medizin","Kardiologie","Neurologie","Neurochirurgie","Orthopädie","Radiologie","Urologie","Traumazentrum","Pneumologie"]},
-  {name:"Krankenhaus Köln-Holweide", addr:"Neufelder Str. 32, 51067 Köln", lat:50.9711, lon:7.0378,
-   specialties:["Anästhesiologie","Chirurgie","Frauenheilkunde","Gynäkologie","Geburtshilfe","HNO","Innere Medizin","Kinder- und Jugendpsychiatrie","Radiologie","Urologie","Perinatalzentrum"]},
-  {name:"Kinderkrankenhaus Amsterdamer Straße", addr:"Amsterdamer Str. 59, 50735 Köln", lat:50.9658, lon:6.9686,
-   specialties:["Kinder- und Jugendmedizin","Kinderchirurgie","Kinderanästhesiologie","Kinderradiologie","Neonatologie","Pädiatrie","Pädiatrische Intensivmedizin"]},
-  {name:"Krankenhaus der Augustinerinnen – Severinsklösterchen", addr:"Jakobstraße 27–31, 50678 Köln", lat:50.9247, lon:6.9575,
-   specialties:["Anästhesiologie","Chirurgie","Gynäkologie","Geburtshilfe","Innere Medizin","Kardiologie","Neurologie","Orthopädie","Urologie"]},
-  {name:"Cellitinnen-Krankenhaus St. Franziskus", addr:"Schönsteinstraße 63, 50825 Köln", lat:50.95438987999637, lon:6.9185825477763245,
-   specialties:["Chirurgie","Geriatrie","Innere Medizin","Kardiologie","Orthopädie","Unfallchirurgie"]},
-  {name:"Cellitinnen-Krankenhaus Heilig Geist", addr:"Graseggerstraße 105, 50737 Köln", lat:50.9921, lon:6.9067,
-   specialties:["Chirurgie","Geriatrie","Innere Medizin","Kardiologie","Orthopädie","Unfallchirurgie"]},
-  {name:"Cellitinnen-Krankenhaus St. Vinzenz", addr:"Merheimer Str. 221–223, 50733 Köln", lat:50.9704, lon:6.9568,
-   specialties:["Chirurgie","Geriatrie","Innere Medizin","Kardiologie","Orthopädie","Unfallchirurgie"]},
-  {name:"Cellitinnen-Krankenhaus St. Hildegardis", addr:"Bachemer Str. 29–33, 50931 Köln", lat:50.9318, lon:6.9244,
-   specialties:["Chirurgie","Gynäkologie","Innere Medizin","Kardiologie","Onkologie","Orthopädie"]},
-  {name:"Cellitinnen-Krankenhaus St. Antonius", addr:"Schillerstraße 23, 50968 Köln", lat:50.9125, lon:6.9680,
-   specialties:["Innere Medizin","Kardiologie","Gastroenterologie","Diabetologie"]},
-  {name:"St. Elisabeth-Krankenhaus Köln-Hohenlind", addr:"Werthmannstraße 1, 50935 Köln", lat:50.9231, lon:6.9032,
-   specialties:["Anästhesiologie","Augenheilkunde","Chirurgie","Gynäkologie","Geburtshilfe","HNO","Innere Medizin","Radiologie","Urologie"]},
-  {name:"St. Marien-Hospital Köln", addr:"Kunibertskloster 11–13, 50668 Köln", lat:50.9463, lon:6.9602,
-   specialties:["Innere Medizin","Geriatrie","Pneumologie","Neurologie","Frührehabilitation"]},
-  {name:"Evangelisches Krankenhaus Köln-Kalk", addr:"Buchforststraße 2, 51103 Köln", lat:50.9372, lon:6.9961,
-   specialties:["Anästhesiologie","Chirurgie","Gynäkologie","Geburtshilfe","Innere Medizin","Kardiologie","Neurologie","Orthopädie","Unfallchirurgie"]},
-  {name:"Eduardus-Krankenhaus Köln", addr:"Custodisstraße 3–17, 50679 Köln", lat:50.9315, lon:6.9733,
-   specialties:["Orthopädie","Unfallchirurgie","Innere Medizin","Rheumatologie","Anästhesiologie"]},
-  {name:"St. Agatha Krankenhaus Köln-Niehl", addr:"Feldgärtenstraße 97, 50735 Köln", lat:50.9840, lon:6.9635,
-   specialties:["Chirurgie","Innere Medizin","Plastische Chirurgie","Psychiatrie","Seelische Gesundheit"]},
-  {name:"Krankenhaus Porz am Rhein", addr:"Urbacher Weg 19, 51149 Köln", lat:50.8792, lon:7.0620,
-   specialties:["Chirurgie","Gynäkologie","Innere Medizin","Kardiologie","Neurologie","Orthopädie","Urologie"]},
-  {name:"Krankenhaus Porz am Rhein – Kinderklinik", addr:"Urbacher Weg 19, 51149 Köln", lat:50.8792, lon:7.0620,
-   specialties:["Kinder- und Jugendmedizin","Neonatologie","Kinderchirurgie","Pädiatrie"]},
-  {name:"LVR-Klinik Köln", addr:"Wilhelm-Griesinger-Straße 23, 51109 Köln", lat:50.9472, lon:7.0511,
-   specialties:["Psychiatrie","Psychotherapie","Gerontopsychiatrie","Suchtbehandlung"]},
-  {name:"Alexianer Krankenhaus Köln", addr:"Kölner Straße 64, 51149 Köln", lat:50.8891, lon:7.0264,
-   specialties:["Psychiatrie","Psychotherapie","Gerontopsychiatrie","Neurologie","Suchtbehandlung"]},
-  {name:"Klinik Alteburger Straße", addr:"Alteburger Str. 8–12, 50678 Köln", lat:50.9208, lon:6.9605,
-   specialties:["Psychiatrie","Psychotherapie","Psychosomatik"]}
-];
-
-data.forEach(item => {
-  if (item.cat === "ZNA") {
-    const specMatch = specialtyData.find(s => 
-      item.name.toLowerCase().includes(s.name.toLowerCase()) || 
-      s.name.toLowerCase().includes(item.name.toLowerCase())
-    );
-    item.specialties = specMatch ? specMatch.specialties : [];
-  }
-});
+function categoryOf(f){
+  if (f.type === "dialyse") return "Dialyse";
+  if (f.type === "wache") return "Wachen";
+  if (f.type === "krankenhaus" && f.entrances.some(e => e.label === "Zentrale Notaufnahme" || /psychiatrische notfall/i.test(f.note))) return "ZNA";
+  return "Weitere";
+}
 
 const navModal = document.getElementById("navModal");
 const modalAddr = document.getElementById("modalAddr");
@@ -212,15 +143,11 @@ const amapsBtn = document.getElementById("amapsBtn");
 const closeModal = document.getElementById("closeModal");
 
 function openNavModal(lat, lon, name, addr){
-  modalAddr.innerHTML = `<b>${name}</b><br>${addr}<br><span style="font-size:11px;color:#86efac;">GPS: ${lat}, ${lon}</span>`;
+  modalAddr.innerHTML = `<b>${esc(name)}</b><br>${esc(addr)}<br><span style="font-size:11px;color:#86efac;">GPS: ${lat}, ${lon}</span>`;
   gmapsBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
   amapsBtn.href = `https://maps.apple.com/?daddr=${lat},${lon}`;
   navModal.style.display = "flex";
 }
-
-window.triggerNavModal = function(lat, lon, name, addr) {
-  openNavModal(lat, lon, name, addr);
-};
 
 closeModal.addEventListener("click", () => navModal.style.display = "none");
 gmapsBtn.addEventListener("click", () => navModal.style.display = "none");
@@ -265,22 +192,23 @@ const categoryGroups = {
   Weitere: L.layerGroup().addTo(map)
 };
 
-data.forEach(loc => {
-  const popupHtml = `
-    <div class="map-popup-title">${loc.name}</div>
-    <div class="map-popup-addr">${loc.addr}</div>
-    <button class="btn route" style="width:100%;padding:8px;font-size:12px;" 
-      onclick="triggerNavModal(${loc.lat}, ${loc.lon}, '${loc.name.replace(/'/g, "\\'")}', '${loc.addr.replace(/'/g, "\\'")}')">
-      Navigation
-    </button>
-  `;
 
-  if (categoryGroups[loc.cat]) {
-    L.marker([loc.lat, loc.lon], { icon: getMarkerIcon(loc.cat) })
-      .bindPopup(popupHtml)
-      .addTo(categoryGroups[loc.cat]);
-  }
-});
+function addMarkers(){
+  facilities.forEach(f => f.entrances.forEach((e, i) => {
+    // Zusätzliche Zufahrten erscheinen wie bisher unter "Weitere".
+    const cat = i === 0 ? categoryOf(f) : "Weitere";
+    const popup = document.createElement("div");
+    popup.innerHTML = `
+      <div class="map-popup-title">${esc(f.name)}</div>
+      <div class="map-popup-addr">${esc(e.label)}<br>${esc(addressOf(f, e))}</div>
+      <button class="btn route" style="width:100%;padding:8px;font-size:12px;">Navigation</button>`;
+    popup.querySelector("button").addEventListener("click", () =>
+      openNavModal(e.lat, e.lon, f.name + " – " + e.label, addressOf(f, e)));
+    L.marker([e.lat, e.lon], { icon: getMarkerIcon(cat) })
+      .bindPopup(popup)
+      .addTo(categoryGroups[cat]);
+  }));
+}
 
 document.querySelectorAll('#mapFilters input[type="checkbox"]').forEach(checkbox => {
   checkbox.addEventListener('change', (e) => {
@@ -313,65 +241,84 @@ const search = document.getElementById("search");
 const locationBtn = document.getElementById("locationBtn");
 const locationStatus = document.getElementById("locationStatus");
 
+// Sucht die Zufahrt, deren Fachrichtung oder Bezeichnung zur Eingabe passt.
+function matchEntrance(f, q){
+  if (!q) return null;
+  for (const e of f.entrances) {
+    const specialty = e.specialties.find(s => normalizeText(s).startsWith(q))
+      ?? e.specialties.find(s => normalizeText(s).includes(q));
+    if (specialty) return { entrance: e, specialty };
+  }
+  const e = f.entrances.find(e => normalizeText(e.label).includes(q));
+  return e ? { entrance: e, specialty: null } : null;
+}
+
 function render(){
   const q = normalizeText(search.value.trim());
 
-  let items = data.filter(x => {
-    if (x.cat !== category) return false;
-    if (!q) return true;
+  let items = facilities
+    .filter(f => categoryOf(f) === category)
+    .map(f => ({ f, match: matchEntrance(f, q) }))
+    .filter(({ f, match }) => !q || match ||
+      [f.name, f.district, f.note, ...f.entrances.map(e => addressOf(f, e))].some(v => normalizeText(v).includes(q)))
+    .map(x => {
+      const target = x.match?.entrance ?? x.f.entrances[0];
+      const dist = userPosition
+        ? distanceKm(userPosition.lat, userPosition.lon, target.lat, target.lon)
+        : undefined;
+      return { ...x, target, dist };
+    });
 
-    const matchName = normalizeText(x.name).includes(q);
-    const matchArea = normalizeText(x.area).includes(q);
-    const matchAddr = normalizeText(x.addr).includes(q);
-    const matchNote = normalizeText(x.note).includes(q);
-    const matchSpec = x.specialties ? x.specialties.some(s => normalizeText(s).includes(q)) : false;
-
-    return matchName || matchArea || matchAddr || matchNote || matchSpec;
-  });
-
-  if (userPosition) {
-    items = items.map(x => ({
-      ...x,
-      dist: distanceKm(userPosition.lat, userPosition.lon, x.lat, x.lon)
-    })).sort((a,b) => a.dist - b.dist);
-  }
+  if (userPosition) items.sort((a, b) => a.dist - b.dist);
 
   grid.innerHTML = "";
   empty.style.display = items.length ? "none" : "block";
 
-  items.forEach(x => {
+  items.forEach(({ f, match, target, dist }) => {
     const card = document.createElement("article");
     card.className = "card";
 
-    let specsHtml = "";
-    if (x.specialties && x.specialties.length > 0) {
-      specsHtml = `<div class="specialty-list"><b>Fachrichtungen:</b> ${x.specialties.join(" · ")}</div>`;
-    }
+    const specialties = [...new Set(f.entrances.flatMap(e => e.specialties))];
+    const others = f.entrances.filter(e => e !== target);
+    const hint = match?.specialty
+      ? `Zufahrt für ${match.specialty}: ${target.label}`
+      : `Zufahrt: ${target.label}`;
 
     card.innerHTML = `
-      <div class="area">${x.area}</div>
-      <h3>${x.name}</h3>
-      ${x.dist !== undefined ? `<div class="distance">${x.dist.toFixed(1)} km Luftlinie</div>` : ""}
-      <div class="addr">${x.addr}</div>
-      <div class="note">${x.note}</div>
-      ${specsHtml}
+      <div class="area">${esc(f.district)}</div>
+      <h3>${esc(f.name)}</h3>
+      ${dist !== undefined ? `<div class="distance">${dist.toFixed(1)} km Luftlinie</div>` : ""}
+      <div class="addr">${esc(addressOf(f, target))}</div>
+      ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
+      ${specialties.length ? `<div class="specialty-list"><b>Fachrichtungen:</b> ${specialties.map(esc).join(" · ")}</div>` : ""}
+      ${f.entrances.length > 1 ? `<div class="entrance-hint">${esc(hint)}<small>Zuordnung noch ungeprüft</small></div>` : ""}
       <div class="actions">
-        <button class="btn route nav-btn" data-lat="${x.lat}" data-lon="${x.lon}" data-name="${x.name.replace(/"/g, '&quot;')}" data-addr="${x.addr.replace(/"/g, '&quot;')}">Navigation</button>
-        <button class="btn copy" data-address="${x.addr.replace(/"/g, '&quot;')}">Adresse kopieren</button>
-      </div>`;
+        <button class="btn route nav-btn">Navigation</button>
+        <button class="btn copy">Adresse kopieren</button>
+      </div>
+      ${others.length ? `<details class="entrances"><summary>Weitere Zufahrten (${others.length})</summary></details>` : ""}`;
+
+    card.querySelector(".nav-btn").addEventListener("click", () =>
+      openNavModal(target.lat, target.lon, f.name + " – " + target.label, addressOf(f, target)));
+
+    card.querySelector(".copy").addEventListener("click", async (event) => {
+      const btn = event.currentTarget;
+      await navigator.clipboard.writeText(addressOf(f, target));
+      btn.textContent = "Kopiert";
+      setTimeout(() => btn.textContent = "Adresse kopieren", 1000);
+    });
+
+    others.forEach(e => {
+      const btn = document.createElement("button");
+      btn.className = "btn copy entrance-btn";
+      btn.innerHTML = `${esc(e.label)}${e.specialties.length ? `<small>${e.specialties.map(esc).join(" · ")}</small>` : ""}`;
+      btn.addEventListener("click", () =>
+        openNavModal(e.lat, e.lon, f.name + " – " + e.label, addressOf(f, e)));
+      card.querySelector(".entrances").appendChild(btn);
+    });
+
     grid.appendChild(card);
   });
-
-  grid.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => {
-    openNavModal(btn.dataset.lat, btn.dataset.lon, btn.dataset.name, btn.dataset.addr);
-  }));
-
-  grid.querySelectorAll(".copy").forEach(btn => btn.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(btn.dataset.address);
-    const old = btn.textContent;
-    btn.textContent = "Kopiert";
-    setTimeout(() => btn.textContent = old, 1000);
-  }));
 }
 
 locationBtn.addEventListener("click", () => {
@@ -402,7 +349,22 @@ document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", (
 }));
 
 search.addEventListener("input", render);
-render();
+
+fetch("data/koeln.json")
+  .then(response => {
+    if (!response.ok) throw new Error(response.status);
+    return response.json();
+  })
+  .then(json => {
+    // Ungeprüfte Koordinaten werden nicht zur Navigation angeboten.
+    facilities = json.facilities.filter(f => !hasUncheckedCoords(f));
+    addMarkers();
+    render();
+  })
+  .catch(() => {
+    empty.textContent = "Die Zieldaten konnten nicht geladen werden. Bitte Seite neu laden.";
+    empty.style.display = "block";
+  });
 
 // ==========================================
 // NTFY.SH PUSH BENACHRICHTIGUNG

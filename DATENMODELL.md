@@ -13,7 +13,7 @@ Eine gemeinsame Datenbank für alle Städte.
 Sofort sichtbar: `phone`, `note`, `district`, `altNames`.
 Freigabe nötig: `type`, `name`, `address`, `city`, `entrances`.
 
-`data/koeln.json` enthält die Kölner Startdaten (erzeugt mit `scripts/migrate-koeln.mjs`).
+`data/koeln.json` enthält die Kölner Startdaten. Die Seite liest direkt aus dieser Datei.
 Zufahrten und Fachrichtungen müssen noch fachlich geprüft werden.
 
 ## Noch offen
@@ -23,4 +23,4 @@ Zufahrten und Fachrichtungen müssen noch fachlich geprüft werden.
 - Wochenlimit, Quarantäne, Kontosperre
 - Automatisches Freischalten nach 14 Tagen und 3 Beiträgen (bis dahin `trusted`)
 
-**Achtung:** Die Oberfläche (`index.html`) nutzt diese Datenbank noch nicht.
+**Achtung:** Die Oberfläche (`index.html`) liest aus `data/koeln.json`, noch nicht aus Firestore.

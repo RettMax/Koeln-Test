@@ -83,7 +83,8 @@
           "specialties": [
             "Kardiologie",
             "Onkologie"
-          ]
+          ],
+          "address": "Joseph-Stelzmann-Str. 22, 50931 Köln"
         },
         {
           "id": "anfahrt-1",
@@ -94,7 +95,8 @@
           "specialties": [
             "HNO",
             "Augenheilkunde"
-          ]
+          ],
+          "address": "Joseph-Stelzmann-Str. 50, 50931 Köln"
         },
         {
           "id": "anfahrt-2",
@@ -106,7 +108,8 @@
             "Psychiatrie",
             "Neurologie",
             "Pädiatrie"
-          ]
+          ],
+          "address": "Joseph-Stelzmann-Str. 50, 50931 Köln"
         },
         {
           "id": "frauenklinik",
@@ -116,7 +119,8 @@
           "hint": "Frauenklinik.",
           "specialties": [
             "Gynäkologie"
-          ]
+          ],
+          "address": "Robert-Koch-Str. 10, 50931 Köln"
         }
       ]
     },

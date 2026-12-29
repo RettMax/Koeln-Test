@@ -614,3 +614,11 @@ footer {
     padding: 12px;
   }
 }
+
+/* Zufahrten je Einrichtung */
+.entrance-hint { font-size: 13px; font-weight: 700; color: #86efac; margin-bottom: 10px; }
+.entrance-hint small { display: block; font-weight: 400; color: #fed7aa; }
+.entrances { margin-top: 10px; font-size: 13px; }
+.entrances summary { cursor: pointer; color: var(--muted); }
+.entrance-btn { display: block; width: 100%; margin-top: 8px; }
+.entrance-btn small { display: block; font-weight: 400; color: var(--muted); }
