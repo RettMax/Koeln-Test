@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
  
 <body style="background-color: #080d18;">
@@ -110,6 +110,30 @@
       <a id="amapsBtn" class="btn btn-amaps" target="_blank" rel="noopener">Apple Maps</a>
     </div>
     <button id="closeModal" class="btn modal-close">Abbrechen</button>
+  </div>
+</div>
+
+<div id="reportModal" class="modal-overlay" style="display:none;">
+  <div class="modal">
+    <h3>Eintrag melden</h3>
+    <div id="reportTarget" class="modal-addr"></div>
+    <p id="reportLogin" class="modal-addr" hidden>Zum Melden brauchst du ein Konto mit bestätigter E-Mail-Adresse. <a class="auth-link" href="auth.html">Anmelden</a></p>
+    <form id="reportForm" class="auth-form">
+      <label for="reportReason">Was stimmt nicht?</label>
+      <select id="reportReason">
+        <option value="zufahrt">Zufahrt falsch</option>
+        <option value="fachrichtung">Fachrichtung falsch oder fehlt</option>
+        <option value="dublette">Doppelter Eintrag</option>
+        <option value="geschlossen">Einrichtung geschlossen</option>
+        <option value="missbrauch">Missbrauch</option>
+        <option value="sonstiges">Sonstiges</option>
+      </select>
+      <label for="reportText">Details (keine Patientendaten)</label>
+      <textarea id="reportText" maxlength="1000" rows="4"></textarea>
+      <button id="reportSend" class="btn route" type="submit">Meldung senden</button>
+    </form>
+    <p id="reportStatus" class="auth-status" role="status"></p>
+    <button id="reportClose" class="btn modal-close" type="button">Schließen</button>
   </div>
 </div>
 
@@ -299,7 +323,12 @@ function render(){
         <button class="btn route nav-btn">Navigation</button>
         <button class="btn copy">Adresse kopieren</button>
       </div>
-      ${others.length ? `<details class="entrances"><summary>Weitere Zufahrten (${others.length})</summary></details>` : ""}`;
+      ${others.length ? `<details class="entrances"><summary>Weitere Zufahrten (${others.length})</summary></details>` : ""}
+      <button class="auth-text-button report-btn" type="button">Eintrag melden</button>`;
+
+    const report = card.querySelector(".report-btn");
+    report.dataset.id = f.id;
+    report.dataset.name = f.name;
 
     card.querySelector(".nav-btn").addEventListener("click", () =>
       openNavModal(target.lat, target.lon, f.name + " – " + target.label, addressOf(f, target)));
@@ -419,6 +448,7 @@ feedbackForm.addEventListener("submit", async (e) => {
 
 <script src="auth-config.js"></script>
 <script type="module" src="auth-nav.js"></script>
+<script type="module" src="report.js"></script>
 
 </body>
 </html>

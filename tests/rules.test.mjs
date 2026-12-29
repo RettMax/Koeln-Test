@@ -1,7 +1,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp as now } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, serverTimestamp as now } from "firebase/firestore";
 
 let env;
 const base = {
@@ -110,11 +110,22 @@ test("Löschen nur vor der Freigabe", async () => {
   await assertSucceeds(deleteDoc(doc(db("u1"), "facilities/n")));
 });
 test("Melden und Prüfhinweis; niemand macht sich zum Admin", async () => {
-  const report = { facilityId: "a", reason: "zufahrt", text: "", authorUid: "u1", status: "open", createdAt: now() };
+  const report = { facilityId: "a", facilityName: "Testklinik", reason: "zufahrt", text: "", authorUid: "u1", status: "open", createdAt: now() };
   await assertSucceeds(setDoc(doc(db("u1"), "reports/r"), report));
   await assertFails(getDoc(doc(db("u1"), "reports/r")));
   await assertSucceeds(updateDoc(doc(db("u1"), "facilities/a"), { underReview: true }));
   await assertFails(updateDoc(doc(db("u1"), "facilities/a"), { underReview: false }));
   await assertFails(setDoc(doc(db("u1"), "admins/u1"), {}));
   await assertFails(setDoc(doc(db("u1"), "trusted/u1"), {}));
+});
+test("Meldungen: nur Admins lesen und erledigen", async () => {
+  const report = { facilityId: "noch-nicht-importiert", facilityName: "X", reason: "sonstiges", text: "",
+    authorUid: "u1", status: "open", createdAt: now() };
+  await assertFails(setDoc(doc(db("u2", false), "reports/x"), { ...report, authorUid: "u2" }));
+  await assertSucceeds(setDoc(doc(db("u1"), "reports/x"), report));
+  const list = (d) => getDocs(query(collection(d, "reports"), orderBy("createdAt", "desc")));
+  await assertFails(list(db("u1")));
+  await assertSucceeds(list(db("admin")));
+  await assertFails(updateDoc(doc(db("u1"), "reports/x"), { status: "done" }));
+  await assertSucceeds(updateDoc(doc(db("admin"), "reports/x"), { status: "done" }));
 });

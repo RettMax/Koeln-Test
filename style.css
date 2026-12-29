@@ -748,3 +748,8 @@ footer {
   .auth-card { padding: 23px 19px; }
 }
 a.brand { text-decoration: none; color: inherit; }
+
+/* Melden */
+.report-btn { align-self: flex-start; margin-top: 10px; }
+.modal select, .modal textarea { width: 100%; padding: 11px; color: #fff; background: #0f172a; border: 1px solid var(--line); border-radius: 9px; font: inherit; }
+.modal form[hidden], .modal p[hidden] { display: none; }

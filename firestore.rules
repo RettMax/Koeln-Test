@@ -158,14 +158,15 @@ service cloud.firestore {
 
     match /reports/{rid} {
       allow create: if verified()
-        && request.resource.data.keys().hasOnly(['facilityId','reason','text','authorUid','createdAt','status'])
+        && request.resource.data.keys().hasOnly(['facilityId','facilityName','reason','text','authorUid','createdAt','status'])
         && request.resource.data.authorUid == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.resource.data.status == 'open'
         && request.resource.data.reason in
              ['zufahrt','fachrichtung','dublette','geschlossen','missbrauch','sonstiges']
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000
-        && exists(/databases/$(database)/documents/facilities/$(request.resource.data.facilityId));
+        && request.resource.data.facilityId is string && request.resource.data.facilityId.size() <= 120
+        && request.resource.data.facilityName is string && request.resource.data.facilityName.size() <= 120;
       allow read: if isAdmin();
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
