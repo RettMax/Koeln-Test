@@ -48,3 +48,9 @@ alle Konten einmal angemeldet waren.
 (`approved`) oder abgelehnt (`archived`). Höchstens 5 neue Einträge in 7 Tagen je Konto
 (`users/{uid}`: `weekStart`, `weekCount`, `lastSubmission`); Konten mit `approveEntries` sind ausgenommen.
 Die Dublettenprüfung (ähnlicher Name oder Zufahrt näher als 150 m) ist nur ein Hinweis in der Oberfläche.
+
+## Bearbeiten und Admin-Bereich
+
+- `eintrag.html?id=…`: Telefon, Hinweis, Stadtteil ändern sich sofort; Art, Name, Adresse und Zufahrten werden
+  Vorschläge unter `facilities/{id}/changes`. Konten mit `approveChanges` speichern direkt (`editedBy`, `editedAt`).
+- Der Import im Admin-Bereich übernimmt `data/koeln.json` nach Firestore. Ab dann zeigt die Übersicht nur noch Firestore.

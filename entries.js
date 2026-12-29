@@ -1,5 +1,5 @@
 // Gemeinsames für Einträge: Daten aus Firestore prüfen und neue Einträge speichern.
-import { collection, doc, getDoc, writeBatch, serverTimestamp, Timestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { collection, doc, getDoc, setDoc, updateDoc, writeBatch, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 export const TYPES = { krankenhaus: "Krankenhaus", wache: "Feuer-/Rettungswache", dialyse: "Dialysezentrum", weitere: "Weiteres Ziel" };
 export const WEEKLY_LIMIT = 5;
@@ -15,9 +15,10 @@ export function clean(id, d) {
       specialties: (Array.isArray(e.specialties) ? e.specialties : []).filter((s) => typeof s === "string")
     }));
   if (!entrances.length) return null;
+  const address = text(d.address);
   return {
-    id, type: text(d.type), name: text(d.name), district: text(d.district), note: text(d.note), phone: text(d.phone),
-    address: [text(d.address), text(d.city)].filter(Boolean).join(", "), entrances
+    id, live: true, type: text(d.type), name: text(d.name), district: text(d.district), note: text(d.note), phone: text(d.phone),
+    address: address.includes(text(d.city)) ? address : [address, text(d.city)].filter(Boolean).join(", "), entrances
   };
 }
 
@@ -40,4 +41,43 @@ export async function submitEntry(db, user, account, data) {
     });
   }
   await batch.commit();
+}
+
+// Vergleich unabhängig von der Reihenfolge der Felder und von fehlenden leeren Werten.
+const canonical = (v) => JSON.stringify(v, (key, value) =>
+  value && typeof value === "object" && !Array.isArray(value)
+    ? Object.fromEntries(Object.keys(value).sort().filter((k) => value[k] !== "").map((k) => [k, value[k]]))
+    : value);
+
+export const SAFE_FIELDS = ["phone", "note", "district", "altNames"];
+export function changedFields(before, after) {
+  return Object.keys(after).filter((key) => canonical(before[key]) !== canonical(after[key]));
+}
+
+// Speichert eine Bearbeitung. Admins direkt, sonst: Harmloses sofort, Riskantes als Vorschlag.
+export async function saveEdit(db, user, account, id, before, after) {
+  const changed = changedFields(before, after);
+  if (!changed.length) return "nothing";
+  const ref = doc(db, "facilities", id);
+  const pick = (source, keys) => Object.fromEntries(keys.map((k) => [k, source[k]]));
+  if (account.rights.approveChanges) {
+    await updateDoc(ref, { ...pick(after, changed), rev: before.rev + 1, editedBy: user.uid, editedAt: serverTimestamp() });
+    return "saved";
+  }
+  const safe = changed.filter((k) => SAFE_FIELDS.includes(k));
+  const risky = changed.filter((k) => !SAFE_FIELDS.includes(k) && k !== "source");
+  const change = (keys, state) => ({
+    patch: pick(after, keys), previous: pick(before, keys), status: state,
+    authorUid: user.uid, createdAt: serverTimestamp(), baseRev: before.rev
+  });
+  if (safe.length) {
+    const changeRef = doc(collection(db, "facilities", id, "changes"));
+    const batch = writeBatch(db);
+    batch.update(ref, { ...pick(after, safe), lastChangeId: changeRef.id });
+    batch.set(changeRef, change(safe, "applied"));
+    await batch.commit();
+  }
+  if (!risky.length) return safe.length ? "saved" : "nothing";
+  await setDoc(doc(collection(db, "facilities", id, "changes")), change(risky, "pending"));
+  return "pending";
 }

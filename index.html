@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 </head>
  
 <body class="map-page">
@@ -441,6 +441,7 @@ function itemCard(item){
       <div class="entrances"></div>
       <div class="card-links">
         <button class="link-btn copy-btn" type="button">Adresse kopieren</button>
+        ${f.live ? `<a class="link-btn" href="eintrag.html?id=${encodeURIComponent(f.id)}">Bearbeiten</a>` : ""}
         <button class="link-btn report-btn" type="button">Eintrag melden</button>
       </div>
     </details>
@@ -525,7 +526,7 @@ fetch("data/koeln.json?v=3")
     // Ungeprüfte Koordinaten werden nicht zur Navigation angeboten.
     aliases = json.aliases ?? {};
     base = json.facilities.filter(f => !hasUncheckedCoords(f));
-    facilities = [...base, ...live];
+    facilities = merged();
     render();
   })
   .catch(() => {
@@ -533,9 +534,15 @@ fetch("data/koeln.json?v=3")
     empty.style.display = "block";
   });
 
+// Sind die Dateiziele in Firestore übernommen, gilt nur noch Firestore.
+function merged(){
+  const imported = live.some(l => base.some(b => b.id === l.id));
+  return imported ? live : [...base, ...live];
+}
+
 window.addFacilities = list => {
   live = list;
-  facilities = [...base, ...live];
+  facilities = merged();
   if (!openCard()) render();
 };
 

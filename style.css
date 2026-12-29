@@ -608,8 +608,8 @@ a.brand { text-decoration: none; color: inherit; }
 .tab[hidden] { display: none; }
 .right-row { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .right-row input { width: 20px; height: 20px; }
-#reports .card { gap: 8px; }
-#reports .search { flex: none; height: 44px; font-size: 14px; }
+#list .card { gap: 8px; }
+#list .search { flex: none; height: 44px; font-size: 14px; }
 
 /* Eintrag anlegen */
 .entry-main { max-width: 640px; }
@@ -634,5 +634,14 @@ a.brand { text-decoration: none; color: inherit; }
   font-weight: 800;
   text-decoration: none;
 }
-#reports a.link-btn { text-decoration: none; }
+#list a.link-btn { text-decoration: none; }
 .right-row[hidden] { display: none; }
+
+#adminSearch { width: 100%; margin-bottom: 10px; height: 46px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.chips .btn { flex: none; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 14px Figtree, sans-serif; cursor: pointer; }
+.chip.active { background: var(--panel); color: var(--text); border-color: #4d8dff; }
+.change-new { margin: 0; font-size: 14px; color: #86efac; }
+#list .addr { margin: 0; overflow-wrap: anywhere; }
+a.link-btn { text-decoration: none; }

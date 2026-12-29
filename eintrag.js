@@ -1,9 +1,9 @@
 // Eigene Einträge anlegen. Sichtbar werden sie erst nach Freigabe im Admin-Bereich.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 import { loadAccount } from "./account.js";
-import { TYPES, WEEKLY_LIMIT, clean, submitEntry } from "./entries.js";
+import { TYPES, WEEKLY_LIMIT, clean, submitEntry, saveEdit } from "./entries.js";
 
 const app = initializeApp(window.RETTMAX_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -17,6 +17,8 @@ const make = (tag, className = "", text) => {
 };
 
 let account = null;
+const editId = new URLSearchParams(location.search).get("id"); // Bearbeiten statt neu anlegen
+let original = null;
 let known = [];          // vorhandene Ziele für die Dubletten-Prüfung
 let specialties = [];
 let aliases = {};
@@ -211,11 +213,12 @@ $("entryForm").addEventListener("submit", async (event) => {
   if (entrances.some((e) => e.lat === null || !e.label.trim())) {
     return status("Jede Zufahrt braucht eine Bezeichnung und einen Punkt auf der Karte.", "error");
   }
-  if (checkDuplicates() && !$("notDuplicate").checked) {
+  if (!editId && checkDuplicates() && !$("notDuplicate").checked) {
     return status("Bitte prüfe die ähnlichen Einträge oben.", "error");
   }
   $("send").disabled = true;
   const value = (id) => $(id).value.trim();
+  if (editId) return save(value);
   try {
     await submitEntry(db, auth.currentUser, account, {
       type: $("type").value, name: value("name"), altNames: [], address: value("street"), city: value("city"),
@@ -242,6 +245,52 @@ $("entryForm").addEventListener("submit", async (event) => {
   }
 });
 
+async function save(value) {
+  const after = {
+    type: $("type").value, name: value("name"), address: value("street"), city: value("city"),
+    district: value("district"), phone: value("phone"), note: value("note"), source: value("source"),
+    // Unbekannte Felder einer Zufahrt (z. B. eigene Adresse) bleiben erhalten.
+    entrances: entrances.map((e, i) => ({
+      ...e.original, id: e.original?.id ?? "e" + Date.now() + i, label: e.label.trim(), lat: e.lat, lon: e.lon,
+      hint: e.hint.trim(), specialties: e.specialties
+    }))
+  };
+  try {
+    const result = await saveEdit(db, auth.currentUser, account, editId, original, after);
+    status({
+      saved: "Gespeichert.",
+      pending: "Danke! Name, Adresse, Art und Zufahrten werden erst nach Freigabe durch einen Admin sichtbar.",
+      nothing: "Du hast nichts geändert."
+    }[result], result === "nothing" ? "" : "success");
+    const fresh = await getDoc(doc(db, "facilities", editId));
+    original = fresh.data();
+  } catch (error) {
+    console.error(error);
+    status("Die Änderung konnte nicht gespeichert werden (" + (error.code ?? error.message) + ").", "error");
+  } finally {
+    $("send").disabled = false;
+  }
+}
+
+async function loadEdit() {
+  const snapshot = await getDoc(doc(db, "facilities", editId));
+  if (!snapshot.exists()) throw new Error("Eintrag nicht gefunden");
+  original = snapshot.data();
+  document.querySelector("h1").textContent = "Eintrag bearbeiten";
+  $("send").textContent = "Änderung speichern";
+  const ids = { type: "type", name: "name", street: "address", city: "city", district: "district", phone: "phone", note: "note", source: "source" };
+  for (const [id, key] of Object.entries(ids)) $(id).value = original[key] ?? "";
+  if (!account.rights.approveChanges) {
+    $("source").disabled = true;
+    $("source").required = false;
+  }
+  entrances = original.entrances.map((e) => ({
+    original: e, label: e.label ?? "", lat: e.lat, lon: e.lon, hint: e.hint ?? "", specialties: [...(e.specialties ?? [])]
+  }));
+  renderEntrances();
+  if (entrances.length) map.setView([entrances[0].lat, entrances[0].lon], 16);
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (account) return location.reload(); // Kontowechsel
   $("toAccount").hidden = true;
@@ -257,9 +306,10 @@ onAuthStateChanged(auth, async (user) => {
     if (!account) return stop("Wähle zuerst deinen Benutzernamen.");
     if (account.locked) return stop("Dein Konto ist gesperrt.");
     await loadKnown();
-    notice("");
     start();
-    await loadMine(user);
+    if (editId) await loadEdit();
+    else await loadMine(user);
+    notice("");
   } catch (error) {
     console.error(error);
     notice("Laden fehlgeschlagen. Bitte Seite neu laden.");

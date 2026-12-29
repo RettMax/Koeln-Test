@@ -1,7 +1,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, where, serverTimestamp as now } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, where, collectionGroup, serverTimestamp as now } from "firebase/firestore";
 
 let env;
 const rights = (value) => Object.fromEntries(["addAdmins", "lockUsers", "deleteEntries", "approveEntries",
@@ -225,4 +225,30 @@ test("Eigene Einträge und Freigabeliste lesen", async () => {
   await assertSucceeds(by(db("admin"), "status", "submitted"));
   await assertFails(by(db("u2"), "status", "submitted"));
   await assertSucceeds(by(env.unauthenticatedContext().firestore(), "status", "approved"));
+});
+test("Admin bearbeitet direkt, andere nicht", async () => {
+  const edit = (uid, extra = {}) => updateDoc(doc(db(uid), "facilities/a"),
+    { name: "Neuer Name", entrances: moved, rev: 1, editedBy: uid, editedAt: now(), ...extra });
+  await assertFails(edit("u1"));
+  await assertFails(edit("admin", { authorUid: "admin" }));
+  await assertFails(edit("admin", { rev: 5 }));
+  await assertSucceeds(edit("admin"));
+});
+test("Import: 26 Einträge in einem Schreibvorgang, nur mit approveEntries", async () => {
+  const run = (uid) => {
+    const d = db(uid);
+    const b = writeBatch(d);
+    for (let i = 0; i < 26; i++) {
+      b.set(doc(d, "facilities/imp" + i), { ...stored({ authorUid: uid, status: i ? "approved" : "archived" }), createdAt: now() });
+    }
+    return b.commit();
+  };
+  await assertFails(run("u1"));
+  await assertSucceeds(run("admin"));
+});
+test("Offene Änderungen aller Einträge nur mit approveChanges", async () => {
+  await assertSucceeds(propose(db("u1"), "u1", "c1", { address: "Neu" }, { address: "Weg 1" }));
+  await assertSucceeds(getDocs(collectionGroup(db("admin"), "changes")));
+  await assertFails(getDocs(collectionGroup(db("u1"), "changes")));
+  await assertSucceeds(getDocs(collection(db("admin"), "facilities")));
 });

@@ -182,6 +182,18 @@ service cloud.firestore {
             || getAfter(userPath(resource.data.authorUid)).data.entries.hasAll([fid]));
       }
 
+      // Admins mit "approveChanges" bearbeiten direkt; wer und wann steht am Eintrag.
+      function adminEdit() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasAny(['editedAt'])
+          && can('approveChanges')
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(safeFields().concat(riskyFields()).concat(['source', 'rev', 'editedBy', 'editedAt']))
+          && request.resource.data.rev == resource.data.rev + 1
+          && request.resource.data.editedBy == request.auth.uid
+          && request.resource.data.editedAt == request.time
+          && validContent(request.resource.data);
+      }
+
       function flagForReview() {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['underReview'])
           && active() && resource.data.status == 'approved'
@@ -207,7 +219,19 @@ service cloud.firestore {
         && (can('approveEntries')
           || getAfter(userPath(request.auth.uid)).data.get('lastSubmission', '') == fid);
 
-      allow update: if adminStatus() || flagForReview() || safeEdit() || approveChange();
+      allow update: if adminStatus() || adminEdit() || flagForReview() || safeEdit() || approveChange();
+
+      // Import: Admins legen Einträge direkt als veröffentlicht oder archiviert an.
+      allow create: if can('approveEntries')
+        && request.resource.data.keys().hasOnly(['type','name','altNames','address','city','district',
+             'phone','note','source','entrances','status','authorUid','createdAt','rev',
+             'lastChangeId','underReview'])
+        && request.resource.data.status in ['approved', 'archived']
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.rev == 0
+        && request.resource.data.lastChangeId == ''
+        && validContent(request.resource.data);
 
       // Autoren löschen nur vor der Freigabe, danach nur Admins mit "deleteEntries".
       allow delete: if can('deleteEntries')
@@ -252,6 +276,11 @@ service cloud.firestore {
 
         allow delete: if false;
       }
+    }
+
+    // Offene Vorschläge über alle Einträge hinweg (Admin-Bereich).
+    match /{path=**}/changes/{cid} {
+      allow read: if can('approveChanges');
     }
 
     match /reports/{rid} {
