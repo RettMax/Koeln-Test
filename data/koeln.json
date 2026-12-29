@@ -1,0 +1,815 @@
+{
+  "specialties": [
+    "Allgemeinmedizin",
+    "Anästhesiologie",
+    "Augenheilkunde",
+    "Chirurgie",
+    "Dermatologie",
+    "Diabetologie",
+    "Frauenheilkunde",
+    "Frührehabilitation",
+    "Gastroenterologie",
+    "Geburtshilfe",
+    "Geriatrie",
+    "Gerontopsychiatrie",
+    "Gynäkologie",
+    "HNO",
+    "Innere Medizin",
+    "Kardiologie",
+    "Kinder- und Jugendmedizin",
+    "Kinder- und Jugendpsychiatrie",
+    "Kinderanästhesiologie",
+    "Kinderchirurgie",
+    "Kinderradiologie",
+    "Neonatologie",
+    "Nephrologie",
+    "Neurochirurgie",
+    "Neurologie",
+    "Onkologie",
+    "Orthopädie",
+    "Pädiatrie",
+    "Pädiatrische Intensivmedizin",
+    "Perinatalzentrum",
+    "Plastische Chirurgie",
+    "Pneumologie",
+    "Psychiatrie",
+    "Psychosomatik",
+    "Psychotherapie",
+    "Radiologie",
+    "Rheumatologie",
+    "Seelische Gesundheit",
+    "Suchtbehandlung",
+    "Traumazentrum",
+    "Unfallchirurgie",
+    "Urologie"
+  ],
+  "facilities": [
+    {
+      "id": "uniklinik-koeln",
+      "type": "krankenhaus",
+      "name": "Uniklinik Köln",
+      "altNames": [],
+      "address": "Kerpener Str. 64, 50937 Köln",
+      "city": "Köln",
+      "district": "Lindenthal",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.uk-koeln.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.92292223864161,
+          "lon": 6.916368667068342,
+          "hint": "",
+          "specialties": [
+            "Allgemeinmedizin",
+            "Anästhesiologie",
+            "Chirurgie",
+            "Dermatologie",
+            "Innere Medizin",
+            "Neurochirurgie",
+            "Nephrologie",
+            "Orthopädie",
+            "Urologie"
+          ]
+        },
+        {
+          "id": "bettenhaus",
+          "label": "Bettenhaus",
+          "lat": 50.924555710281275,
+          "lon": 6.920347749250396,
+          "hint": "Bettenhaus / Herzzentrum / CIO",
+          "specialties": [
+            "Kardiologie",
+            "Onkologie"
+          ]
+        },
+        {
+          "id": "anfahrt-1",
+          "label": "Anfahrt 1",
+          "lat": 50.925939084197694,
+          "lon": 6.919528762258705,
+          "hint": "HNO / Augen",
+          "specialties": [
+            "HNO",
+            "Augenheilkunde"
+          ]
+        },
+        {
+          "id": "anfahrt-2",
+          "label": "Anfahrt 2",
+          "lat": 50.92538604038235,
+          "lon": 6.915177478374775,
+          "hint": "Strahlen / Psych / Neuro / Kinder",
+          "specialties": [
+            "Psychiatrie",
+            "Neurologie",
+            "Pädiatrie"
+          ]
+        },
+        {
+          "id": "frauenklinik",
+          "label": "Frauenklinik",
+          "lat": 50.92459392141122,
+          "lon": 6.923215211085099,
+          "hint": "Frauenklinik.",
+          "specialties": [
+            "Gynäkologie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "krankenhaus-der-augustinerinnen-severinskloesterchen",
+      "type": "krankenhaus",
+      "name": "Krankenhaus der Augustinerinnen – Severinsklösterchen",
+      "altNames": [],
+      "address": "Jakobstraße 27–31, 50678 Köln",
+      "city": "Köln",
+      "district": "Südstadt",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.severinskloesterchen.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.92525870832905,
+          "lon": 6.956098042880355,
+          "hint": "",
+          "specialties": [
+            "Anästhesiologie",
+            "Chirurgie",
+            "Gynäkologie",
+            "Geburtshilfe",
+            "Innere Medizin",
+            "Kardiologie",
+            "Neurologie",
+            "Orthopädie",
+            "Urologie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cellitinnen-krankenhaus-st-franziskus",
+      "type": "krankenhaus",
+      "name": "Cellitinnen-Krankenhaus St. Franziskus",
+      "altNames": [],
+      "address": "Schönsteinstraße 63, 50825 Köln",
+      "city": "Köln",
+      "district": "Ehrenfeld",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.stfranziskus.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.95438987999637,
+          "lon": 6.9185825477763245,
+          "hint": "",
+          "specialties": [
+            "Chirurgie",
+            "Geriatrie",
+            "Innere Medizin",
+            "Kardiologie",
+            "Orthopädie",
+            "Unfallchirurgie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cellitinnen-krankenhaus-heilig-geist",
+      "type": "krankenhaus",
+      "name": "Cellitinnen-Krankenhaus Heilig Geist",
+      "altNames": [],
+      "address": "Graseggerstraße 105, 50737 Köln",
+      "city": "Köln",
+      "district": "Longerich",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.cellitinnenhaeuser.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.99259425511963,
+          "lon": 6.9253353984384445,
+          "hint": "",
+          "specialties": [
+            "Chirurgie",
+            "Geriatrie",
+            "Innere Medizin",
+            "Kardiologie",
+            "Orthopädie",
+            "Unfallchirurgie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cellitinnen-krankenhaus-st-hildegardis",
+      "type": "krankenhaus",
+      "name": "Cellitinnen-Krankenhaus St. Hildegardis",
+      "altNames": [],
+      "address": "Bachemer Str. 29–33, 50931 Köln",
+      "city": "Köln",
+      "district": "Lindenthal",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://kliniknrw.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.9311852173975,
+          "lon": 6.924851444354543,
+          "hint": "",
+          "specialties": [
+            "Chirurgie",
+            "Gynäkologie",
+            "Innere Medizin",
+            "Kardiologie",
+            "Onkologie",
+            "Orthopädie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cellitinnen-krankenhaus-st-vinzenz",
+      "type": "krankenhaus",
+      "name": "Cellitinnen-Krankenhaus St. Vinzenz",
+      "altNames": [],
+      "address": "Merheimer Str. 221–223, 50733 Köln",
+      "city": "Köln",
+      "district": "Nippes",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://kliniknrw.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.96640903370674,
+          "lon": 6.945449767167576,
+          "hint": "",
+          "specialties": [
+            "Chirurgie",
+            "Geriatrie",
+            "Innere Medizin",
+            "Kardiologie",
+            "Orthopädie",
+            "Unfallchirurgie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cellitinnen-krankenhaus-st-antonius",
+      "type": "krankenhaus",
+      "name": "Cellitinnen-Krankenhaus St. Antonius",
+      "altNames": [],
+      "address": "Schillerstraße 23, 50968 Köln",
+      "city": "Köln",
+      "district": "Bayenthal",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.cellitinnenhaeuser.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.91076516903556,
+          "lon": 6.965919620165635,
+          "hint": "",
+          "specialties": [
+            "Innere Medizin",
+            "Kardiologie",
+            "Gastroenterologie",
+            "Diabetologie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "krankenhaus-koeln-merheim",
+      "type": "krankenhaus",
+      "name": "Krankenhaus Köln-Merheim",
+      "altNames": [],
+      "address": "Ostmerheimer Str. 200, 51109 Köln",
+      "city": "Köln",
+      "district": "Merheim",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.kliniken-koeln.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.93928370803274,
+          "lon": 7.050980414959772,
+          "hint": "",
+          "specialties": [
+            "Anästhesiologie",
+            "Chirurgie",
+            "Gynäkologie",
+            "Innere Medizin",
+            "Kardiologie",
+            "Neurologie",
+            "Neurochirurgie",
+            "Orthopädie",
+            "Radiologie",
+            "Urologie",
+            "Traumazentrum",
+            "Pneumologie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "krankenhaus-koeln-holweide",
+      "type": "krankenhaus",
+      "name": "Krankenhaus Köln-Holweide",
+      "altNames": [],
+      "address": "Neufelder Str. 32, 51067 Köln",
+      "city": "Köln",
+      "district": "Holweide",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.kliniken-koeln.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.96811041227369,
+          "lon": 7.057477637262467,
+          "hint": "",
+          "specialties": [
+            "Anästhesiologie",
+            "Chirurgie",
+            "Frauenheilkunde",
+            "Gynäkologie",
+            "Geburtshilfe",
+            "HNO",
+            "Innere Medizin",
+            "Kinder- und Jugendpsychiatrie",
+            "Radiologie",
+            "Urologie",
+            "Perinatalzentrum"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kinderkrankenhaus-amsterdamer-strasse",
+      "type": "krankenhaus",
+      "name": "Kinderkrankenhaus Amsterdamer Straße",
+      "altNames": [],
+      "address": "Amsterdamer Str. 59, 50735 Köln",
+      "city": "Köln",
+      "district": "Niehl",
+      "phone": "",
+      "note": "Pädiatrische Notaufnahme / Kinderklinik.",
+      "source": "https://www.kliniken-koeln.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.96282191795978,
+          "lon": 6.968082321751901,
+          "hint": "",
+          "specialties": [
+            "Kinder- und Jugendmedizin",
+            "Kinderchirurgie",
+            "Kinderanästhesiologie",
+            "Kinderradiologie",
+            "Neonatologie",
+            "Pädiatrie",
+            "Pädiatrische Intensivmedizin"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "krankenhaus-porz-am-rhein",
+      "type": "krankenhaus",
+      "name": "Krankenhaus Porz am Rhein",
+      "altNames": [],
+      "address": "Urbacher Weg 19, 51149 Köln",
+      "city": "Köln",
+      "district": "Porz",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.kh-porz.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.89319826982881,
+          "lon": 7.05126170995884,
+          "hint": "",
+          "specialties": [
+            "Chirurgie",
+            "Gynäkologie",
+            "Innere Medizin",
+            "Kardiologie",
+            "Neurologie",
+            "Orthopädie",
+            "Urologie",
+            "Kinder- und Jugendmedizin",
+            "Neonatologie",
+            "Kinderchirurgie",
+            "Pädiatrie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-elisabeth-krankenhaus-koeln-hohenlind",
+      "type": "krankenhaus",
+      "name": "St. Elisabeth-Krankenhaus Köln-Hohenlind",
+      "altNames": [],
+      "address": "Werthmannstraße 1, 50935 Köln",
+      "city": "Köln",
+      "district": "Lindenthal",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.hohenlind.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.924135204538366,
+          "lon": 6.897478143101046,
+          "hint": "",
+          "specialties": [
+            "Anästhesiologie",
+            "Augenheilkunde",
+            "Chirurgie",
+            "Gynäkologie",
+            "Geburtshilfe",
+            "HNO",
+            "Innere Medizin",
+            "Radiologie",
+            "Urologie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-marien-hospital-koeln",
+      "type": "krankenhaus",
+      "name": "St. Marien-Hospital Köln",
+      "altNames": [],
+      "address": "Kunibertskloster 11–13, 50668 Köln",
+      "city": "Köln",
+      "district": "Innenstadt",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.st-marien-hospital.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.94802132932269,
+          "lon": 6.9627386113183585,
+          "hint": "",
+          "specialties": [
+            "Innere Medizin",
+            "Geriatrie",
+            "Pneumologie",
+            "Neurologie",
+            "Frührehabilitation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evangelisches-krankenhaus-koeln-kalk",
+      "type": "krankenhaus",
+      "name": "Evangelisches Krankenhaus Köln-Kalk",
+      "altNames": [],
+      "address": "Buchforststraße 2, 51103 Köln",
+      "city": "Köln",
+      "district": "Kalk",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.evkk.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.940564800021995,
+          "lon": 7.009114634510572,
+          "hint": "",
+          "specialties": [
+            "Anästhesiologie",
+            "Chirurgie",
+            "Gynäkologie",
+            "Geburtshilfe",
+            "Innere Medizin",
+            "Kardiologie",
+            "Neurologie",
+            "Orthopädie",
+            "Unfallchirurgie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eduardus-krankenhaus-koeln",
+      "type": "krankenhaus",
+      "name": "Eduardus-Krankenhaus Köln",
+      "altNames": [],
+      "address": "Custodisstraße 3–17, 50679 Köln",
+      "city": "Köln",
+      "district": "Deutz",
+      "phone": "",
+      "note": "Zentrale Notaufnahme.",
+      "source": "https://www.eduardus.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.93340212848803,
+          "lon": 6.981755420761927,
+          "hint": "",
+          "specialties": [
+            "Orthopädie",
+            "Unfallchirurgie",
+            "Innere Medizin",
+            "Rheumatologie",
+            "Anästhesiologie"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lvr-klinik-koeln",
+      "type": "krankenhaus",
+      "name": "LVR-Klinik Köln",
+      "altNames": [],
+      "address": "Wilhelm-Griesinger-Straße 23, 51109 Köln",
+      "city": "Köln",
+      "district": "Merheim",
+      "phone": "",
+      "note": "Psychiatrische Notfallaufnahme.",
+      "source": "https://klinik-koeln.lvr.de/",
+      "entrances": [
+        {
+          "id": "zentrale-notaufnahme",
+          "label": "Zentrale Notaufnahme",
+          "lat": 50.93612422966737,
+          "lon": 7.052211908391335,
+          "hint": "",
+          "specialties": [
+            "Psychiatrie",
+            "Psychotherapie",
+            "Gerontopsychiatrie",
+            "Suchtbehandlung"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kfh-nierenzentrum-koeln-porz",
+      "type": "dialyse",
+      "name": "KfH-Nierenzentrum Köln-Porz",
+      "altNames": [],
+      "address": "Urbacher Weg 19, 51149 Köln",
+      "city": "Köln",
+      "district": "Porz",
+      "phone": "",
+      "note": "KfH Dialysezentrum.",
+      "source": "https://www.kfh.de/",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.89320024391656,
+          "lon": 7.050238988082212,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "kfh-nierenzentrum-koeln-bayenthal",
+      "type": "dialyse",
+      "name": "KfH-Nierenzentrum Köln-Bayenthal",
+      "altNames": [],
+      "address": "Bernhardstr. 110, 50968 Köln",
+      "city": "Köln",
+      "district": "Bayenthal",
+      "phone": "",
+      "note": "KfH Dialysezentrum.",
+      "source": "https://www.kfh.de/",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.90999917221081,
+          "lon": 6.967746715448602,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "kfh-nierenzentrum-koeln-muelheim",
+      "type": "dialyse",
+      "name": "KfH-Nierenzentrum Köln-Mülheim",
+      "altNames": [],
+      "address": "Böckingstr. 54–56, 51063 Köln",
+      "city": "Köln",
+      "district": "Mülheim",
+      "phone": "",
+      "note": "KfH Dialysezentrum.",
+      "source": "https://www.kfh.de/",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.9712669045908,
+          "lon": 7.005393730492668,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "kfh-nierenzentrum-koeln-merheim",
+      "type": "dialyse",
+      "name": "KfH-Nierenzentrum Köln-Merheim",
+      "altNames": [],
+      "address": "Ostmerheimer Str. 200, 51109 Köln",
+      "city": "Köln",
+      "district": "Merheim",
+      "phone": "",
+      "note": "KfH Dialysezentrum.",
+      "source": "https://www.kfh.de/",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.93859118706077,
+          "lon": 7.050925315236613,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "feuer-und-rettungswache-1-innenstadt",
+      "type": "wache",
+      "name": "Feuer- und Rettungswache 1 Innenstadt",
+      "altNames": [],
+      "address": "Agrippastraße 18, 50676 Köln",
+      "city": "Köln",
+      "district": "Innenstadt",
+      "phone": "",
+      "note": "Berufsfeuerwehr Köln.",
+      "source": "https://www.feuerwehr-nrw.de/koeln",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.934126292360574,
+          "lon": 6.953771954754972,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "feuer-und-rettungswache-4-ehrenfeld",
+      "type": "wache",
+      "name": "Feuer- und Rettungswache 4 Ehrenfeld",
+      "altNames": [],
+      "address": "Äußere Kanalstraße 67, 50827 Köln",
+      "city": "Köln",
+      "district": "Ehrenfeld",
+      "phone": "",
+      "note": "Berufsfeuerwehr Köln.",
+      "source": "https://www.feuerwehr-nrw.de/koeln",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.957671270758574,
+          "lon": 6.903821956535165,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "drk-koeln-rettungswache-ojs",
+      "type": "wache",
+      "name": "DRK Köln Rettungswache OJS",
+      "altNames": [],
+      "address": "Oskar-Jäger-Straße 40, 50825 Köln",
+      "city": "Köln",
+      "district": "Ehrenfeld",
+      "phone": "",
+      "note": "Deutsches Rotes Kreuz.",
+      "source": "https://www.feuerwehr-nrw.de/koeln",
+      "entrances": [
+        {
+          "id": "zufahrt",
+          "label": "Zufahrt",
+          "lat": 50.94094815352936,
+          "lon": 6.909884110613223,
+          "hint": "",
+          "specialties": []
+        }
+      ]
+    },
+    {
+      "id": "alexianer-krankenhaus-koeln",
+      "type": "krankenhaus",
+      "name": "Alexianer Krankenhaus Köln",
+      "altNames": [],
+      "address": "Kölner Straße 64, 51149 Köln",
+      "city": "Köln",
+      "district": "Porz-Ensen",
+      "phone": "",
+      "note": "",
+      "source": "https://www.alexianer-koeln.de/",
+      "entrances": [
+        {
+          "id": "haupteingang",
+          "label": "Haupteingang",
+          "lat": 50.897428678685,
+          "lon": 7.042580905906541,
+          "hint": "",
+          "specialties": [
+            "Psychiatrie",
+            "Psychotherapie",
+            "Gerontopsychiatrie",
+            "Neurologie",
+            "Suchtbehandlung"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-agatha-krankenhaus-koeln-niehl",
+      "type": "krankenhaus",
+      "name": "St. Agatha Krankenhaus Köln-Niehl",
+      "altNames": [],
+      "address": "Feldgärtenstraße 97, 50735 Köln",
+      "city": "Köln",
+      "district": "",
+      "phone": "",
+      "note": "Bitte Zufahrt prüfen.",
+      "source": "",
+      "entrances": [
+        {
+          "id": "haupteingang",
+          "label": "Haupteingang",
+          "lat": 50.984,
+          "lon": 6.9635,
+          "hint": "Koordinaten ungeprüft",
+          "specialties": [
+            "Chirurgie",
+            "Innere Medizin",
+            "Plastische Chirurgie",
+            "Psychiatrie",
+            "Seelische Gesundheit"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "klinik-alteburger-strasse",
+      "type": "krankenhaus",
+      "name": "Klinik Alteburger Straße",
+      "altNames": [],
+      "address": "Alteburger Str. 8–12, 50678 Köln",
+      "city": "Köln",
+      "district": "",
+      "phone": "",
+      "note": "Bitte Zufahrt prüfen.",
+      "source": "",
+      "entrances": [
+        {
+          "id": "haupteingang",
+          "label": "Haupteingang",
+          "lat": 50.9208,
+          "lon": 6.9605,
+          "hint": "Koordinaten ungeprüft",
+          "specialties": [
+            "Psychiatrie",
+            "Psychotherapie",
+            "Psychosomatik"
+          ]
+        }
+      ]
+    }
+  ]
+}

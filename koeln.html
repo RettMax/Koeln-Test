@@ -202,8 +202,7 @@ data.forEach(item => {
   if (item.cat === "ZNA") {
     const specMatch = specialtyData.find(s => 
       item.name.toLowerCase().includes(s.name.toLowerCase()) || 
-      s.name.toLowerCase().includes(item.name.toLowerCase()) ||
-      (Math.abs(item.lat - s.lat) < 0.005 && Math.abs(item.lon - s.lon) < 0.005)
+      s.name.toLowerCase().includes(item.name.toLowerCase())
     );
     item.specialties = specMatch ? specMatch.specialties : [];
   }
