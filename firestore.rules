@@ -70,6 +70,22 @@ service cloud.firestore {
         && request.resource.data.rights.keys().hasOnly(rights(false).keys())
         && request.resource.data.rights.keys().size() == rights(false).size()
         && request.resource.data.rights.values().toSet().hasOnly([true, false]);
+      // Zähler für höchstens 5 neue Einträge in 7 Tagen.
+      function newEntry() {
+        return getAfter(/databases/$(database)/documents/facilities/$(request.resource.data.lastSubmission)).data.authorUid == uid
+          && !exists(/databases/$(database)/documents/facilities/$(request.resource.data.lastSubmission));
+      }
+      function weekOver() {
+        return !('weekStart' in resource.data) || request.time > resource.data.weekStart + duration.value(7, 'd');
+      }
+      allow update: if signedIn() && request.auth.uid == uid
+        && changed().hasOnly(['weekStart', 'weekCount', 'lastSubmission'])
+        && active() && newEntry()
+        && (weekOver()
+          ? request.resource.data.weekStart == request.time && request.resource.data.weekCount == 1
+          : request.resource.data.weekStart == resource.data.weekStart
+              && request.resource.data.weekCount == resource.data.weekCount + 1
+              && request.resource.data.weekCount <= 5);
       // Liste der veröffentlichten Einträge pflegen.
       allow update: if (can('approveEntries') || can('deleteEntries'))
         && changed().hasOnly(['entries']) && request.resource.data.entries is list;
@@ -127,8 +143,8 @@ service cloud.firestore {
       // Harmlose Änderung: sofort sichtbar, mit Verlaufseintrag im selben Schreibvorgang.
       function safeEdit() {
         let id = request.resource.data.lastChangeId;
-        return active() && resource.data.status == 'approved'
-          && id != resource.data.lastChangeId
+        return id != resource.data.lastChangeId
+          && active() && resource.data.status == 'approved'
           && !exists(/databases/$(database)/documents/facilities/$(fid)/changes/$(id))
           && changeAfter(id).status == 'applied'
           && changeAfter(id).authorUid == request.auth.uid
@@ -141,7 +157,8 @@ service cloud.firestore {
       // Riskante Änderung übernehmen: nie die eigene, nur auf unverändertem Stand.
       function approveChange() {
         let id = request.resource.data.lastChangeId;
-        return active()
+        return request.resource.data.rev != resource.data.rev
+          && active()
           && (can('approveChanges') || (me().trusted == true && resource.data.authorUid == request.auth.uid))
           && resource.data.status == 'approved'
           && change(id).status == 'pending'
@@ -156,9 +173,9 @@ service cloud.firestore {
 
       // Neuen Eintrag freigeben, archivieren, wiederherstellen, Prüfhinweis entfernen.
       function adminStatus() {
-        return can('approveEntries')
-          && request.resource.data.diff(resource.data).affectedKeys()
+        return request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'verifiedAt', 'underReview'])
+          && can('approveEntries')
           && request.resource.data.status in ['approved', 'archived']
           // Beim Veröffentlichen wird die Eintrags-ID beim Autor vermerkt.
           && (resource.data.status != 'submitted' || request.resource.data.status != 'approved'
@@ -166,8 +183,8 @@ service cloud.firestore {
       }
 
       function flagForReview() {
-        return active() && resource.data.status == 'approved'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['underReview'])
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['underReview'])
+          && active() && resource.data.status == 'approved'
           && request.resource.data.underReview == true;
       }
 
@@ -185,9 +202,12 @@ service cloud.firestore {
         && request.resource.data.rev == 0
         && request.resource.data.lastChangeId == ''
         && request.resource.data.underReview == false
-        && validContent(request.resource.data);
+        && validContent(request.resource.data)
+        // Wochenlimit: im selben Schreibvorgang wird der Zähler im Konto erhöht.
+        && (can('approveEntries')
+          || getAfter(userPath(request.auth.uid)).data.get('lastSubmission', '') == fid);
 
-      allow update: if safeEdit() || approveChange() || adminStatus() || flagForReview();
+      allow update: if adminStatus() || flagForReview() || safeEdit() || approveChange();
 
       // Autoren löschen nur vor der Freigabe, danach nur Admins mit "deleteEntries".
       allow delete: if can('deleteEntries')

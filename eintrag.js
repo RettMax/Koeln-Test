@@ -1,0 +1,256 @@
+// Eigene Einträge anlegen. Sichtbar werden sie erst nach Freigabe im Admin-Bereich.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDocs, deleteDoc, query, where } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { loadAccount } from "./account.js";
+import { TYPES, WEEKLY_LIMIT, clean, submitEntry } from "./entries.js";
+
+const app = initializeApp(window.RETTMAX_FIREBASE_CONFIG);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = (id) => document.getElementById(id);
+const make = (tag, className = "", text) => {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text; // Nutzertexte nie als HTML einfügen.
+  return node;
+};
+
+let account = null;
+let known = [];          // vorhandene Ziele für die Dubletten-Prüfung
+let specialties = [];
+let entrances = [];
+let active = 0;
+let map = null;
+let markers = null;
+
+function notice(message) {
+  $("notice").textContent = message;
+  $("notice").hidden = !message;
+}
+function status(message, kind = "") {
+  $("status").textContent = message;
+  $("status").className = "auth-status " + kind;
+}
+
+const defaultLabel = () => ($("type").value === "krankenhaus" && !entrances.length ? "Zentrale Notaufnahme" : "Zufahrt " + (entrances.length + 1));
+const newEntrance = () => ({ label: defaultLabel(), lat: null, lon: null, hint: "", specialties: [] });
+
+function drawPoints() {
+  if (!map) return;
+  markers.clearLayers();
+  entrances.forEach((e, i) => {
+    if (e.lat === null) return;
+    L.marker([e.lat, e.lon], { icon: L.divIcon({ className: "pin " + (i === active ? "pin-selected" : "pin-other"), iconSize: [26, 26] }) }).addTo(markers);
+  });
+}
+
+function setPoint(lat, lon) {
+  Object.assign(entrances[active], { lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)) });
+  renderEntrances();
+  checkDuplicates();
+}
+
+function field(labelText, value, onInput, max) {
+  const label = make("label", "", labelText);
+  const input = make("input");
+  input.value = value;
+  input.maxLength = max;
+  input.addEventListener("input", () => onInput(input.value));
+  label.append(input);
+  return label;
+}
+
+function renderEntrances() {
+  $("entrances").replaceChildren(...entrances.map((entrance, i) => {
+    const box = make("div", "entrance-box" + (i === active ? " active" : ""));
+    const pick = make("button", "link-btn", (i === active ? "● " : "○ ") +
+      (entrance.lat === null ? "Punkt fehlt – auf die Karte tippen" : `Punkt: ${entrance.lat}, ${entrance.lon}`));
+    pick.type = "button";
+    pick.addEventListener("click", () => { active = i; renderEntrances(); });
+    const more = make("details", "more");
+    more.open = Boolean(entrance.open);
+    more.addEventListener("toggle", () => { entrance.open = more.open; });
+    const summary = make("summary", "", `Fachrichtungen (${entrance.specialties.length})`);
+    more.append(summary);
+    for (const name of specialties) {
+      const row = make("label", "right-row");
+      const input = make("input");
+      input.type = "checkbox";
+      input.checked = entrance.specialties.includes(name);
+      input.addEventListener("change", () => {
+        entrance.specialties = input.checked ? [...entrance.specialties, name] : entrance.specialties.filter((s) => s !== name);
+        summary.textContent = `Fachrichtungen (${entrance.specialties.length})`;
+      });
+      row.append(input, name);
+      more.append(row);
+    }
+    box.append(
+      field("Bezeichnung", entrance.label, (v) => { entrance.label = v; }, 60),
+      pick,
+      field("Hinweis zur Anfahrt (optional)", entrance.hint, (v) => { entrance.hint = v; }, 120),
+      more
+    );
+    if (entrances.length > 1) {
+      const remove = make("button", "link-btn", "Zufahrt entfernen");
+      remove.type = "button";
+      remove.addEventListener("click", () => {
+        entrances.splice(i, 1);
+        active = 0;
+        renderEntrances();
+      });
+      box.append(remove);
+    }
+    return box;
+  }));
+  drawPoints();
+}
+
+const simple = (v) => v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .replace(/koln|[^a-z0-9]/g, "");
+const metres = (a, b) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180)) * 111320;
+
+function findDuplicates() {
+  const name = simple($("name").value);
+  const points = entrances.filter((e) => e.lat !== null);
+  return known.filter((f) => {
+    const other = simple(f.name);
+    const sameName = name.length >= 5 && other.length >= 5 && (other.includes(name) || name.includes(other));
+    const close = f.type === $("type").value && points.some((p) => f.entrances.some((e) => metres(p, e) < 150));
+    return sameName || close;
+  }).slice(0, 5);
+}
+
+function checkDuplicates() {
+  const found = findDuplicates();
+  $("duplicates").hidden = !found.length;
+  $("duplicateList").replaceChildren(...found.map((f) => make("li", "", f.name + " – " + f.address)));
+  return found.length;
+}
+
+async function loadMine(user) {
+  const snapshot = await getDocs(query(collection(db, "facilities"), where("authorUid", "==", user.uid)));
+  const labels = { submitted: "Wartet auf Freigabe", approved: "Veröffentlicht", archived: "Abgelehnt oder archiviert" };
+  $("mine").hidden = snapshot.empty;
+  $("mineList").replaceChildren(...snapshot.docs.map((d) => {
+    const entry = d.data();
+    const card = make("article", "card");
+    card.append(make("div", "area", labels[entry.status] ?? entry.status), make("h3", "", entry.name), make("p", "addr", entry.address + ", " + entry.city));
+    if (entry.status === "submitted") {
+      const button = make("button", "btn copy", "Zurückziehen");
+      button.type = "button";
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          await deleteDoc(doc(db, "facilities", d.id));
+          await loadMine(user);
+        } catch (error) {
+          console.error(error);
+          button.disabled = false;
+        }
+      });
+      card.append(button);
+    }
+    return card;
+  }));
+}
+
+async function loadKnown() {
+  const [local, live] = await Promise.all([
+    fetch("data/koeln.json").then((r) => r.json()),
+    getDocs(query(collection(db, "facilities"), where("status", "==", "approved")))
+  ]);
+  specialties = local.specialties;
+  known = [...local.facilities, ...live.docs.map((d) => clean(d.id, d.data())).filter(Boolean)];
+}
+
+function start() {
+  $("type").replaceChildren(...Object.entries(TYPES).map(([value, label]) => {
+    const option = make("option", "", label);
+    option.value = value;
+    return option;
+  }));
+  entrances = [newEntrance()];
+  $("entryForm").hidden = false;
+  map = L.map("pickMap").setView([50.9375, 6.9603], 11);
+  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_3u3g_1_f96f1132efea9e302ef77176", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+    subdomains: "abcd", maxZoom: 19
+  }).addTo(map);
+  markers = L.layerGroup().addTo(map);
+  map.on("click", (event) => setPoint(event.latlng.lat, event.latlng.lng));
+  renderEntrances();
+}
+
+$("addEntrance").addEventListener("click", () => {
+  if (entrances.length >= 20) return;
+  entrances.push(newEntrance());
+  active = entrances.length - 1;
+  renderEntrances();
+});
+$("useLocation").addEventListener("click", () => navigator.geolocation.getCurrentPosition(
+  (p) => { setPoint(p.coords.latitude, p.coords.longitude); map.setView([p.coords.latitude, p.coords.longitude], 17); },
+  () => status("Standort konnte nicht abgerufen werden.", "error"),
+  { enableHighAccuracy: true, timeout: 10000 }
+));
+$("name").addEventListener("input", checkDuplicates);
+
+$("entryForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (entrances.some((e) => e.lat === null || !e.label.trim())) {
+    return status("Jede Zufahrt braucht eine Bezeichnung und einen Punkt auf der Karte.", "error");
+  }
+  if (checkDuplicates() && !$("notDuplicate").checked) {
+    return status("Bitte prüfe die ähnlichen Einträge oben.", "error");
+  }
+  $("send").disabled = true;
+  const value = (id) => $(id).value.trim();
+  try {
+    await submitEntry(db, auth.currentUser, account, {
+      type: $("type").value, name: value("name"), altNames: [], address: value("street"), city: value("city"),
+      district: value("district"), phone: value("phone"), note: value("note"), source: value("source"),
+      entrances: entrances.map((e, i) => ({
+        id: "e" + (i + 1), label: e.label.trim(), lat: e.lat, lon: e.lon, hint: e.hint.trim(), specialties: e.specialties
+      }))
+    });
+    event.target.reset();
+    entrances = [];
+    entrances = [newEntrance()];
+    active = 0;
+    renderEntrances();
+    $("duplicates").hidden = true;
+    status("Danke! Der Eintrag ist nach der Freigabe für alle sichtbar.", "success");
+    await loadMine(auth.currentUser);
+  } catch (error) {
+    console.error(error);
+    status(error.code === "rettmax/limit"
+      ? `Du hast diese Woche schon ${WEEKLY_LIMIT} Einträge eingereicht.`
+      : "Der Eintrag konnte nicht gespeichert werden.", "error");
+  } finally {
+    $("send").disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, async (user) => {
+  if (account) return location.reload(); // Kontowechsel
+  $("toAccount").hidden = true;
+  const stop = (message) => { notice(message); $("toAccount").hidden = false; };
+  if (!user) return stop("Zum Anlegen brauchst du ein Konto.");
+  try {
+    if (!user.emailVerified) {
+      await user.reload();
+      if (!user.emailVerified) return stop("Bitte bestätige zuerst deine E-Mail-Adresse.");
+      await user.getIdToken(true);
+    }
+    account = await loadAccount(db, user);
+    if (!account) return stop("Wähle zuerst deinen Benutzernamen.");
+    if (account.locked) return stop("Dein Konto ist gesperrt.");
+    await loadKnown();
+    notice("");
+    start();
+    await loadMine(user);
+  } catch (error) {
+    console.error(error);
+    notice("Laden fehlgeschlagen. Bitte Seite neu laden.");
+  }
+});

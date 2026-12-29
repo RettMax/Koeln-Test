@@ -1,9 +1,10 @@
 // Admin-Bereich. Die Zugriffsrechte prüft Firestore (firestore.rules), nicht diese Seite.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-app.js";
 import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDocs, query, orderBy, limit, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
+import { getFirestore, collection, doc, getDocs, query, orderBy, limit, updateDoc, serverTimestamp, where, writeBatch, arrayUnion } from "https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js";
 
 import { RIGHTS, loadAccount, hasRights } from "./account.js";
+import { TYPES, clean } from "./entries.js";
 
 const app = initializeApp(window.RETTMAX_FIREBASE_CONFIG);
 const auth = getAuth(app);
@@ -18,6 +19,7 @@ const urgent = ["zufahrt", "fachrichtung"];
 let reports = [];
 let users = new Map(); // uid → Konto
 let me = null;         // eigenes Konto
+let entries = [];      // eingereichte Einträge
 let filter = "open";
 
 function show(message) {
@@ -128,7 +130,60 @@ function renderUsers() {
   }
 }
 
+async function decide(entry, approve, button) {
+  button.disabled = true;
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "facilities", entry.id), approve
+      ? { status: "approved", verifiedAt: serverTimestamp() }
+      : { status: "archived" });
+    if (approve) batch.update(doc(db, "users", entry.authorUid), { entries: arrayUnion(entry.id) });
+    await batch.commit();
+    entries = entries.filter((e) => e !== entry);
+    if (approve) users.get(entry.authorUid)?.entries?.push(entry.id);
+    show("");
+    render();
+  } catch (error) {
+    console.error(error);
+    button.disabled = false;
+    show("Das hat nicht geklappt. Hat der Autor schon ein vollständiges Konto?");
+  }
+}
+
+function renderEntries() {
+  if (!entries.length) $("reports").append(element("p", "addr", "Keine Einträge warten auf Freigabe."));
+  for (const entry of entries) {
+    const card = element("article", "card");
+    card.append(
+      element("div", "area", TYPES[entry.type] ?? entry.type),
+      element("h3", "", entry.name),
+      element("p", "addr", [entry.address, entry.city, entry.district, entry.phone].filter(Boolean).join(" · ")),
+      element("p", "addr", "Hinweis: " + (entry.note || "–") + " · Quelle: " + (entry.source || "–")),
+      element("p", "addr", "von " + nameOf(entry.authorUid))
+    );
+    for (const entrance of clean(entry.id, entry)?.entrances ?? []) {
+      const link = element("a", "link-btn", entrance.label + " auf der Karte prüfen");
+      link.href = `https://www.google.com/maps/search/?api=1&query=${entrance.lat},${entrance.lon}`;
+      link.target = "_blank";
+      link.rel = "noopener";
+      card.append(link, element("p", "addr", [entrance.hint, entrance.specialties.join(", ")].filter(Boolean).join(" · ")));
+    }
+    const actions = element("div", "actions");
+    const yes = element("button", "btn route", "Freigeben");
+    const no = element("button", "btn copy", "Ablehnen");
+    yes.addEventListener("click", () => decide(entry, true, yes));
+    no.addEventListener("click", () => decide(entry, false, no));
+    actions.append(yes, no);
+    card.append(actions);
+    $("reports").append(card);
+  }
+}
+
 function render() {
+  if (filter === "entries") {
+    $("reports").replaceChildren();
+    return renderEntries();
+  }
   if (filter === "users") {
     $("reports").replaceChildren();
     return renderUsers();
@@ -173,6 +228,11 @@ async function load() {
     const snapshot = await getDocs(query(collection(db, "reports"), orderBy("createdAt", "desc"), limit(200)));
     reports = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
   }
+  entries = [];
+  if (me.rights.approveEntries) {
+    const snapshot = await getDocs(query(collection(db, "facilities"), where("status", "==", "submitted")));
+    entries = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+  }
   // orderBy("username") lässt die Namensliste users/_namen automatisch aus.
   const accounts = await getDocs(query(collection(db, "users"), orderBy("username"), limit(500)));
   users = new Map(accounts.docs.map((d) => [d.id, d.data()]));
@@ -209,7 +269,8 @@ onAuthStateChanged(auth, async (user) => {
     show("");
     document.querySelectorAll('.tab[data-status="open"], .tab[data-status="done"]')
       .forEach((tab) => tab.hidden = !me.rights.handleReports);
-    filter = me.rights.handleReports ? "open" : "users";
+    document.querySelector('.tab[data-status="entries"]').hidden = !me.rights.approveEntries;
+    filter = me.rights.handleReports ? "open" : me.rights.approveEntries ? "entries" : "users";
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.status === filter));
     $("panel").hidden = false;
     await load();

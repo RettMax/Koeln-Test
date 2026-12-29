@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
  
 <body class="map-page">
@@ -46,6 +46,8 @@
       <div id="empty" class="empty">Keine passenden Ziele gefunden.</div>
 
       <div class="below">
+      <a class="btn copy add-entry" href="eintrag.html">+ Eintrag anlegen</a>
+
       <div class="warning">
         <b>Wichtig:</b> Diese Seite ist ein Navigations-/Adressverzeichnis und ersetzt keine rettungsdienstliche Zielentscheidung.
         Vor dem Einsatz sollte die hinterlegte Anfahrtsadresse mit der aktuellen Vorgabe der jeweiligen Einrichtung abgeglichen werden.
@@ -111,6 +113,7 @@
 <script>
 // Alle Einrichtungen und Zufahrten stehen in data/koeln.json.
 let facilities = [];
+let base = [], live = []; // Dateidaten und freigegebene Einträge aus Firestore
 
 // Einträge und Zufahrten werden später von Nutzern gepflegt: immer maskieren.
 function esc(v){
@@ -497,13 +500,20 @@ fetch("data/koeln.json")
   })
   .then(json => {
     // Ungeprüfte Koordinaten werden nicht zur Navigation angeboten.
-    facilities = json.facilities.filter(f => !hasUncheckedCoords(f));
+    base = json.facilities.filter(f => !hasUncheckedCoords(f));
+    facilities = [...base, ...live];
     render();
   })
   .catch(() => {
     empty.textContent = "Die Zieldaten konnten nicht geladen werden. Bitte Seite neu laden.";
     empty.style.display = "block";
   });
+
+window.addFacilities = list => {
+  live = list;
+  facilities = [...base, ...live];
+  if (!openCard()) render();
+};
 
 // ==========================================
 // NTFY.SH PUSH BENACHRICHTIGUNG
@@ -556,6 +566,7 @@ feedbackForm.addEventListener("submit", async (e) => {
 <script src="auth-config.js"></script>
 <script type="module" src="auth-nav.js"></script>
 <script type="module" src="report.js"></script>
+<script type="module" src="live.js"></script>
 
 </body>
 </html>

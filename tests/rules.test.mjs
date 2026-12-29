@@ -1,7 +1,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, serverTimestamp as now } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, getDocs, query, orderBy, where, serverTimestamp as now } from "firebase/firestore";
 
 let env;
 const rights = (value) => Object.fromEntries(["addAdmins", "lockUsers", "deleteEntries", "approveEntries",
@@ -38,6 +38,14 @@ beforeEach(async () => {
   });
 });
 
+// Anlegen samt Wochenzähler, so wie die Website schreibt.
+function create(uid, id, counter = {}) {
+  const d = db(uid);
+  const b = writeBatch(d);
+  b.set(doc(d, "facilities/" + id), submit(uid));
+  b.update(doc(d, "users/" + uid), { weekStart: now(), weekCount: 1, lastSubmission: id, ...counter });
+  return b.commit();
+}
 const submit = (uid, extra = {}) => ({ ...stored({ status: "submitted", authorUid: uid }), createdAt: now(), ...extra });
 function propose(d, uid, cid, patch, previous, status = "pending") {
   return setDoc(doc(d, "facilities/a/changes", cid),
@@ -58,12 +66,12 @@ function safe(d, uid, patch, previous) {
 }
 
 test("Anlegen: nur bestätigt und nur als eingereicht", async () => {
-  await assertSucceeds(setDoc(doc(db("u1"), "facilities/n"), submit("u1")));
+  await assertSucceeds(create("u1", "n"));
   await assertFails(setDoc(doc(db("u2", false), "facilities/m"), submit("u2")));
   await assertFails(setDoc(doc(db("u1"), "facilities/o"), submit("u1", { status: "approved" })));
 });
 test("Eingereichtes ist für Gäste unsichtbar, Admin gibt frei", async () => {
-  await setDoc(doc(db("u1"), "facilities/n"), submit("u1"));
+  await create("u1", "n");
   const guest = env.unauthenticatedContext().firestore();
   await assertFails(getDoc(doc(guest, "facilities/n")));
   await assertSucceeds(getDoc(doc(guest, "facilities/a")));
@@ -117,7 +125,7 @@ test("Veralteter Vorschlag überschreibt nichts", async () => {
 test("Löschen: Autor nur vor der Freigabe, Admin mit deleteEntries immer", async () => {
   await assertFails(deleteDoc(doc(db("autor"), "facilities/a")));
   await assertSucceeds(deleteDoc(doc(db("admin"), "facilities/a")));
-  await setDoc(doc(db("u1"), "facilities/n"), submit("u1"));
+  await create("u1", "n");
   await assertFails(deleteDoc(doc(db("u2"), "facilities/n")));
   await assertSucceeds(deleteDoc(doc(db("u1"), "facilities/n")));
 });
@@ -199,4 +207,22 @@ test("Rechte: nur mit addAdmins, einzeln wirksam", async () => {
   await assertSucceeds(getDocs(query(collection(db("u1"), "reports"), orderBy("createdAt"))));
   await assertFails(updateDoc(doc(db("u1"), "users/u2"), { locked: true, lockedBy: "u1", lockedAt: now(), lockReason: "" }));
   await assertFails(deleteDoc(doc(db("u1"), "facilities/a")));
+});
+test("Wochenlimit: höchstens 5 neue Einträge", async () => {
+  await assertFails(setDoc(doc(db("u1"), "facilities/x"), submit("u1")));
+  await assertSucceeds(create("u1", "e1"));
+  const start = (await getDoc(doc(db("u1"), "users/u1"))).data().weekStart;
+  await assertFails(create("u1", "e2"));
+  for (let n = 2; n <= 5; n++) await assertSucceeds(create("u1", "e" + n, { weekStart: start, weekCount: n }));
+  await assertFails(create("u1", "e6", { weekStart: start, weekCount: 6 }));
+  await assertFails(updateDoc(doc(db("u1"), "users/u1"), { weekCount: 0 }));
+  await assertSucceeds(setDoc(doc(db("admin"), "facilities/frei"), submit("admin")));
+});
+test("Eigene Einträge und Freigabeliste lesen", async () => {
+  await create("u1", "n");
+  const by = (d, field, value) => getDocs(query(collection(d, "facilities"), where(field, "==", value)));
+  await assertSucceeds(by(db("u1"), "authorUid", "u1"));
+  await assertSucceeds(by(db("admin"), "status", "submitted"));
+  await assertFails(by(db("u2"), "status", "submitted"));
+  await assertSucceeds(by(env.unauthenticatedContext().firestore(), "status", "approved"));
 });

@@ -41,3 +41,10 @@ Jedes neue Konto bekommt alle Rechte als `false`. Niemand ändert die eigenen Re
 `users/_namen` (Name klein → uid) sorgt dafür, dass jeder Benutzername nur einmal vergeben wird.
 Die alten Sammlungen `admins`, `banned`, `trusted` und `usernames` werden nicht mehr benötigt, sobald
 alle Konten einmal angemeldet waren.
+
+## Neue Einträge
+
+`eintrag.html` legt einen Eintrag mit `status: submitted` an; im Admin-Bereich wird er freigegeben
+(`approved`) oder abgelehnt (`archived`). Höchstens 5 neue Einträge in 7 Tagen je Konto
+(`users/{uid}`: `weekStart`, `weekCount`, `lastSubmission`); Konten mit `approveEntries` sind ausgenommen.
+Die Dublettenprüfung (ähnlicher Name oder Zufahrt näher als 150 m) ist nur ein Hinweis in der Oberfläche.

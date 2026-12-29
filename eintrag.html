@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10151c">
+  <title>Eintrag anlegen – RettMax Köln</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css?v=16">
+</head>
+<body class="auth-page">
+  <header>
+    <div class="top">
+      <a class="brand" href="index.html"><img src="RettMax.png" alt="" class="brand-logo"><span>RettMax</span> Köln</a>
+      <a class="auth-back" href="index.html">Zurück zur Übersicht</a>
+    </div>
+  </header>
+  <main class="entry-main">
+    <h1>Eintrag anlegen</h1>
+    <div id="notice" class="warning" role="status">Wird geladen …</div>
+    <a id="toAccount" class="auth-link" href="auth.html" hidden>Zum Konto</a>
+
+    <form id="entryForm" class="auth-form" hidden>
+      <label for="type">Art</label>
+      <select id="type"></select>
+      <label for="name">Name der Einrichtung</label>
+      <input id="name" minlength="3" maxlength="120" required>
+      <label for="street">Straße und Hausnummer</label>
+      <input id="street" maxlength="150" required>
+      <label for="city">PLZ und Ort</label>
+      <input id="city" maxlength="80" value="Köln" required>
+      <label for="district">Stadtteil</label>
+      <input id="district" maxlength="80">
+      <label for="phone">Telefon</label>
+      <input id="phone" type="tel" maxlength="40">
+      <label for="note">Hinweis</label>
+      <textarea id="note" maxlength="500" rows="2"></textarea>
+      <label for="source">Woher weißt du das?</label>
+      <input id="source" maxlength="300" placeholder="z. B. Website der Klinik, selbst angefahren" required>
+
+      <h2>Zufahrten</h2>
+      <p class="auth-hint">Wähle eine Zufahrt aus und tippe auf der Karte auf den genauen Anfahrtspunkt. Ein Krankenhaus erscheint nur unter „ZNA“, wenn eine Zufahrt „Zentrale Notaufnahme“ heißt.</p>
+      <div id="pickMap"></div>
+      <button id="useLocation" class="btn copy" type="button">Meinen Standort als Punkt nehmen</button>
+      <div id="entrances"></div>
+      <button id="addEntrance" class="btn copy" type="button">Weitere Zufahrt</button>
+
+      <div id="duplicates" class="warning" hidden>
+        <b>Gibt es das schon?</b>
+        <ul id="duplicateList"></ul>
+        <label class="right-row"><input id="notDuplicate" type="checkbox"> Nein, das ist eine andere Einrichtung.</label>
+      </div>
+      <button id="send" class="btn route auth-submit" type="submit">Zur Freigabe einreichen</button>
+      <p id="status" class="auth-status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="mine" hidden>
+      <h2>Meine Einträge</h2>
+      <div id="mineList" class="results"></div>
+    </section>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="auth-config.js"></script>
+  <script type="module" src="eintrag.js"></script>
+</body>
+</html>

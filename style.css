@@ -610,3 +610,14 @@ a.brand { text-decoration: none; color: inherit; }
 .right-row input { width: 20px; height: 20px; }
 #reports .card { gap: 8px; }
 #reports .search { flex: none; height: 44px; font-size: 14px; }
+
+/* Eintrag anlegen */
+.entry-main { max-width: 640px; }
+.auth-form select, .auth-form textarea { width: 100%; padding: 12px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+.auth-form label input:not([type="checkbox"]) { display: block; margin-top: 6px; }
+.entrance-box { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
+.entrance-box.active { border-color: #4d8dff; }
+.entrance-box .link-btn { text-align: left; }
+#pickMap { height: 320px; border-radius: 14px; z-index: 0; background: var(--panel); }
+.add-entry { display: block; margin: 0 0 14px; }
+#reports a.link-btn { text-decoration: none; }
