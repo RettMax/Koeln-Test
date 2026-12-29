@@ -1,5 +1,5 @@
-name: Tests
-on: [push, pull_request]
+name: Tests und Veröffentlichung
+on: [push, pull_request, workflow_dispatch]
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -14,3 +14,28 @@ jobs:
           java-version: 21
       - run: npm install && npm test
         working-directory: tests
+
+  deploy:
+    # Nur der getestete Stand von main wird veröffentlicht (Website und Firestore-Regeln).
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: firebase-deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bei Firebase veröffentlichen
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Das Secret FIREBASE_SERVICE_ACCOUNT fehlt oder ist leer."
+            exit 1
+          fi
+          # Außerhalb des Projektordners, damit der Schlüssel nie mit veröffentlicht wird.
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/dienstkonto.json"
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          npx --yes firebase-tools@15 deploy --only hosting,firestore:rules --project rettmax-5bc4d --non-interactive
