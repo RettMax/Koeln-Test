@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="de" style="background-color: #080d18;">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#080d18">
+  <meta name="theme-color" content="#10151c">
   
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,90 +16,57 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 </head>
  
-<body style="background-color: #080d18;">
+<body class="map-page">
 
-<header>
-  <div class="top">
-    <div class="brand">
-      <img src="RettMax.png" alt="RettMax Logo" class="brand-logo" style="height: 32px; width: 32px; object-fit: contain;">
-      <span>RettMax</span> Köln
-    </div>
-    <div class="header-actions">
-      <div class="status">Offline-Daten</div>
+<div class="app">
+  <div class="map-area">
+    <div id="map" aria-label="Karte der Ziele"></div>
+    <div class="map-top">
+      <input id="search" class="search" type="search" aria-label="Suche" placeholder="Ziel oder Fachrichtung …">
       <a class="auth-link" href="auth.html">Anmelden</a>
     </div>
-  </div>
-</header>
-
-<main>
-  <section class="hero">
-    <h1>Ziele schnell finden</h1>
-    <p>ZNA · Dialyse · Feuer- & Rettungswachen · weitere Ziele</p>
-  </section>
-
-  <div class="warning">
-    <b>Wichtig:</b> Diese Seite ist ein Navigations-/Adressverzeichnis und ersetzt keine rettungsdienstliche Zielentscheidung.
-    Vor dem Einsatz sollte die hinterlegte Anfahrtsadresse mit der aktuellen Vorgabe der jeweiligen Einrichtung abgeglichen werden.
+    <button id="locationBtn" class="locate-btn" type="button" aria-label="Meinen Standort verwenden" title="Meinen Standort verwenden">◎</button>
   </div>
 
-  <nav class="tabs" aria-label="Kategorien">
-    <button class="tab active" data-cat="ZNA">ZNA</button>
-    <button class="tab" data-cat="Dialyse">Dialyse</button>
-    <button class="tab" data-cat="Wachen">Wachen</button>
-    <button class="tab" data-cat="Weitere">Weitere</button>
-  </nav>
+  <main class="panel">
+    <h1 class="sr-only">RettMax Köln – Ziele schnell finden</h1>
+    <nav class="tabs" aria-label="Kategorien">
+      <button class="tab active" data-cat="ZNA">ZNA</button>
+      <button class="tab" data-cat="Dialyse">Dialyse</button>
+      <button class="tab" data-cat="Wachen">Wachen</button>
+      <button class="tab" data-cat="Weitere">Weitere</button>
+    </nav>
 
-  <div class="search-controls">
-    <input id="search" class="search" type="search" placeholder="Ziel, Stadtteil, Adresse oder Fachrichtung (z. B. Kardiologie) suchen …">
-    <button id="locationBtn" class="location-btn">Standort verwenden</button>
-  </div>
-  <div id="locationStatus" class="location-status">
-    Standort nicht freigegeben – Entfernung wird nicht berechnet.
-  </div>
+    <div class="panel-body">
+      <div id="locationStatus" class="location-status" role="status">Tippe auf ◎, um nach Entfernung zu sortieren.</div>
+      <div id="grid" class="results"></div>
+      <div id="empty" class="empty">Keine passenden Ziele gefunden.</div>
 
-  <div id="grid" class="grid"></div>
-  <div id="empty" class="empty">Keine passenden Ziele gefunden.</div>
+      <div class="warning">
+        <b>Wichtig:</b> Diese Seite ist ein Navigations-/Adressverzeichnis und ersetzt keine rettungsdienstliche Zielentscheidung.
+        Vor dem Einsatz sollte die hinterlegte Anfahrtsadresse mit der aktuellen Vorgabe der jeweiligen Einrichtung abgeglichen werden.
+      </div>
 
-  <section class="map-section">
-    <h2>Übersichtskarte</h2>
-    <p class="section-sub">Alle hinterlegten Rettungsdienstziele, Notaufnahmen und Wachen im Kölner Stadtgebiet auf einen Blick.</p>
-    
-    <div class="map-filters" id="mapFilters">
-      <label class="filter-chip">
-        <input type="checkbox" value="ZNA" checked>
-        <span class="badge-dot" style="background:#e11d48;"></span> ZNA / Kliniken
-      </label>
-      <label class="filter-chip">
-        <input type="checkbox" value="Dialyse" checked>
-        <span class="badge-dot" style="background:#0284c7;"></span> Dialyse
-      </label>
-      <label class="filter-chip">
-        <input type="checkbox" value="Wachen" checked>
-        <span class="badge-dot" style="background:#eab308;"></span> Wachen
-      </label>
-      <label class="filter-chip">
-        <input type="checkbox" value="Weitere" checked>
-        <span class="badge-dot" style="background:#a855f7;"></span> Weitere
-      </label>
+      <section class="feedback-section">
+        <h2>Feedback & Fehler melden</h2>
+        <p class="section-sub">Fehlt ein Ziel oder hast du einen Fehler gefunden? Schick uns eine kurze Nachricht!</p>
+        <form id="feedbackForm" class="feedback-form">
+          <textarea id="feedbackText" placeholder="Deine Nachricht, Korrektur oder Vorschlag..." required></textarea>
+          <button type="submit" id="feedbackBtn" class="btn route">Feedback senden</button>
+          <div id="feedbackStatus" class="feedback-status"></div>
+        </form>
+      </section>
+
+      <footer>
+        <b>RettMax Köln</b><br>
+        Datenstand: Deutsches Krankenhaus Verzeichnis / Leitstellendatenbank.
+      </footer>
     </div>
-
-    <div id="map"></div>
-  </section>
-
-  <section class="feedback-section">
-    <h2>Feedback & Fehler melden</h2>
-    <p class="section-sub">Fehlt ein Ziel oder hast du einen Fehler gefunden? Schick uns eine kurze Nachricht!</p>
-
-    <form id="feedbackForm" class="feedback-form">
-      <textarea id="feedbackText" placeholder="Deine Nachricht, Korrektur oder Vorschlag..." required></textarea>
-      <button type="submit" id="feedbackBtn" class="btn route">Feedback senden</button>
-      <div id="feedbackStatus" class="feedback-status"></div>
-    </form>
-  </section>
-</main>
+  </main>
+</div>
 
 <div id="navModal" class="modal-overlay" style="display:none;">
   <div class="modal">
@@ -136,11 +103,6 @@
     <button id="reportClose" class="btn modal-close" type="button">Schließen</button>
   </div>
 </div>
-
-<footer>
-  Datenstand: Deutsches Krankenhaus Verzeichnis / Leitstellendatenbank.
-</footer>
-
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -183,7 +145,7 @@ navModal.addEventListener("click", (e) => {
   if (e.target === navModal) navModal.style.display = "none";
 });
 
-const map = L.map('map').setView([50.9375, 6.9603], 11);
+const map = L.map('map', { zoomControl: false }).setView([50.9375, 6.9603], 11);
 
 L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_3u3g_1_f96f1132efea9e302ef77176', {
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -191,62 +153,44 @@ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=c
   maxZoom: 19
 }).addTo(map);
 
-function getMarkerIcon(cat) {
-  let color = "#e11d48"; // ZNA: Rot
-  if (cat === "Dialyse") color = "#0284c7"; // Dialyse: Blau
-  else if (cat === "Wachen") color = "#eab308"; // Wachen: Gelb
-  else if (cat === "Weitere") color = "#a855f7"; // Weitere: Violett
+const markers = L.layerGroup().addTo(map);
 
-  const svgHtml = `
-    <svg width="26" height="38" viewBox="0 0 26 38" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M13 0C5.82 0 0 5.82 0 13C0 22.75 13 38 13 38C13 38 26 22.75 26 13C26 5.82 20.18 0 13 0Z" fill="${color}" stroke="#ffffff" stroke-width="1.5"/>
-      <circle cx="13" cy="13" r="4.5" fill="#ffffff"/>
-    </svg>`;
-
-  return L.divIcon({
-    className: '',
-    html: svgHtml,
-    iconSize: [26, 38],
-    iconAnchor: [13, 38],
-    popupAnchor: [0, -34]
-  });
+function dot(size, kind){
+  return L.divIcon({ className: "pin pin-" + kind, iconSize: [size, size] });
 }
 
-const categoryGroups = {
-  ZNA: L.layerGroup().addTo(map),
-  Dialyse: L.layerGroup().addTo(map),
-  Wachen: L.layerGroup().addTo(map),
-  Weitere: L.layerGroup().addTo(map)
-};
-
-
-function addMarkers(){
-  facilities.forEach(f => f.entrances.forEach((e, i) => {
-    // Zusätzliche Zufahrten erscheinen wie bisher unter "Weitere".
-    const cat = i === 0 ? categoryOf(f) : "Weitere";
-    const popup = document.createElement("div");
-    popup.innerHTML = `
-      <div class="map-popup-title">${esc(f.name)}</div>
-      <div class="map-popup-addr">${esc(e.label)}<br>${esc(addressOf(f, e))}</div>
-      <button class="btn route" style="width:100%;padding:8px;font-size:12px;">Navigation</button>`;
-    popup.querySelector("button").addEventListener("click", () =>
-      openNavModal(e.lat, e.lon, f.name + " – " + e.label, addressOf(f, e)));
-    L.marker([e.lat, e.lon], { icon: getMarkerIcon(cat) })
-      .bindPopup(popup)
-      .addTo(categoryGroups[cat]);
-  }));
+// Karte zeigt dieselben Ziele wie die Liste; das ausgewählte ist gefüllt.
+function drawMap(items, selected){
+  markers.clearLayers();
+  items.forEach(item => {
+    const { f, target } = item;
+    const active = item === selected;
+    L.marker([target.lat, target.lon], {
+      icon: dot(active ? 34 : 22, active ? "selected" : "other"),
+      title: f.name, alt: f.name, zIndexOffset: active ? 1000 : 0
+    }).on("click", () => select(f.id)).addTo(markers);
+  });
+  if (selected) {
+    selected.f.entrances.filter(e => e !== selected.target).forEach(e => {
+      const title = selected.f.name + " – " + e.label;
+      L.marker([e.lat, e.lon], { icon: dot(14, "entrance"), title, alt: title })
+        .on("click", () => openNavModal(e.lat, e.lon, title, addressOf(selected.f, e)))
+        .addTo(markers);
+    });
+  }
+  if (userPosition) {
+    L.marker([userPosition.lat, userPosition.lon], { icon: dot(22, "user"), title: "Dein Standort", alt: "Dein Standort" }).addTo(markers);
+  }
 }
 
-document.querySelectorAll('#mapFilters input[type="checkbox"]').forEach(checkbox => {
-  checkbox.addEventListener('change', (e) => {
-    const cat = e.target.value;
-    if (e.target.checked) {
-      map.addLayer(categoryGroups[cat]);
-    } else {
-      map.removeLayer(categoryGroups[cat]);
-    }
-  });
-});
+function focusMap(items, selected){
+  if (!selected) return;
+  const point = i => [i.target.lat, i.target.lon];
+  const options = { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: 15, animate: false };
+  if (userPosition) map.fitBounds([[userPosition.lat, userPosition.lon], point(selected)], options);
+  else if (selectedId) map.setView(point(selected), 14, { animate: false });
+  else map.fitBounds(items.map(point), options);
+}
 
 function normalizeText(v){
   return v ? v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"") : "";
@@ -261,6 +205,7 @@ function distanceKm(a,b,c,d){
 
 let userPosition = null;
 let category = "ZNA";
+let selectedId = null;
 
 const grid = document.getElementById("grid");
 const empty = document.getElementById("empty");
@@ -278,6 +223,12 @@ function matchEntrance(f, q){
   }
   const e = f.entrances.find(e => normalizeText(e.label).includes(q));
   return e ? { entrance: e, specialty: null } : null;
+}
+
+function select(id){
+  selectedId = id;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function render(){
@@ -298,59 +249,87 @@ function render(){
 
   if (userPosition) items.sort((a, b) => a.dist - b.dist);
 
+  const selected = items.find(i => i.f.id === selectedId) ?? items[0];
+
   grid.innerHTML = "";
   empty.style.display = items.length ? "none" : "block";
 
-  items.forEach(({ f, match, target, dist }) => {
-    const card = document.createElement("article");
-    card.className = "card";
+  if (selected) {
+    grid.appendChild(selectedCard(selected));
+    items.filter(i => i !== selected).forEach(i => grid.appendChild(compactCard(i)));
+  }
+  drawMap(items, selected);
+  focusMap(items, selected);
+}
 
-    const specialties = [...new Set(f.entrances.flatMap(e => e.specialties))];
-    const others = f.entrances.filter(e => e !== target);
-    const hint = match?.specialty
-      ? `Zufahrt für ${match.specialty}: ${target.label}`
-      : `Zufahrt: ${target.label}`;
+const distanceText = dist => dist === undefined ? "" : `${dist.toFixed(1).replace(".", ",")} km`;
+const navigateTo = (f, e) => openNavModal(e.lat, e.lon, f.name + " – " + e.label, addressOf(f, e));
+const hintText = ({ match, target }) => match?.specialty
+  ? `Zufahrt für ${match.specialty}: ${target.label}`
+  : `Zufahrt: ${target.label}`;
 
-    card.innerHTML = `
-      <div class="area">${esc(f.district)}</div>
-      <h3>${esc(f.name)}</h3>
-      ${dist !== undefined ? `<div class="distance">${dist.toFixed(1)} km Luftlinie</div>` : ""}
-      <div class="addr">${esc(addressOf(f, target))}</div>
-      ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
-      ${specialties.length ? `<div class="specialty-list"><b>Fachrichtungen:</b> ${specialties.map(esc).join(" · ")}</div>` : ""}
-      ${f.entrances.length > 1 ? `<div class="entrance-hint">${esc(hint)}<small>Zuordnung noch ungeprüft</small></div>` : ""}
-      <div class="actions">
-        <button class="btn route nav-btn">Navigation</button>
-        <button class="btn copy">Adresse kopieren</button>
+function selectedCard(item){
+  const { f, target, dist } = item;
+  const card = document.createElement("article");
+  card.className = "card selected";
+
+  const specialties = [...new Set(f.entrances.flatMap(e => e.specialties))];
+  const others = f.entrances.filter(e => e !== target);
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div>
+        <h2>${esc(f.name)}</h2>
+        <div class="area">${esc(f.district)}</div>
       </div>
-      ${others.length ? `<details class="entrances"><summary>Weitere Zufahrten (${others.length})</summary></details>` : ""}
-      <button class="auth-text-button report-btn" type="button">Eintrag melden</button>`;
+      ${dist !== undefined ? `<div class="distance">${distanceText(dist)}<small>Luftlinie</small></div>` : ""}
+    </div>
+    ${f.entrances.length > 1 ? `<div class="entrance-hint">${esc(hintText(item))}<small>Zuordnung noch ungeprüft</small></div>` : ""}
+    <div class="addr">${esc(addressOf(f, target))}</div>
+    ${f.note ? `<div class="note">${esc(f.note)}</div>` : ""}
+    <button class="btn route nav-btn" type="button">Navigation starten</button>
+    ${specialties.length ? `<details class="more"><summary>Fachrichtungen (${specialties.length})</summary><p>${specialties.map(esc).join(" · ")}</p></details>` : ""}
+    ${others.length ? `<details class="more entrances"><summary>Andere Zufahrt (${others.length})</summary></details>` : ""}
+    <div class="card-links">
+      <button class="link-btn copy-btn" type="button">Adresse kopieren</button>
+      <button class="link-btn report-btn" type="button">Eintrag melden</button>
+    </div>`;
 
-    const report = card.querySelector(".report-btn");
-    report.dataset.id = f.id;
-    report.dataset.name = f.name;
+  const report = card.querySelector(".report-btn");
+  report.dataset.id = f.id;
+  report.dataset.name = f.name;
 
-    card.querySelector(".nav-btn").addEventListener("click", () =>
-      openNavModal(target.lat, target.lon, f.name + " – " + target.label, addressOf(f, target)));
+  card.querySelector(".nav-btn").addEventListener("click", () => navigateTo(f, target));
 
-    card.querySelector(".copy").addEventListener("click", async (event) => {
-      const btn = event.currentTarget;
-      await navigator.clipboard.writeText(addressOf(f, target));
-      btn.textContent = "Kopiert";
-      setTimeout(() => btn.textContent = "Adresse kopieren", 1000);
-    });
-
-    others.forEach(e => {
-      const btn = document.createElement("button");
-      btn.className = "btn copy entrance-btn";
-      btn.innerHTML = `${esc(e.label)}${e.specialties.length ? `<small>${e.specialties.map(esc).join(" · ")}</small>` : ""}`;
-      btn.addEventListener("click", () =>
-        openNavModal(e.lat, e.lon, f.name + " – " + e.label, addressOf(f, e)));
-      card.querySelector(".entrances").appendChild(btn);
-    });
-
-    grid.appendChild(card);
+  card.querySelector(".copy-btn").addEventListener("click", async (event) => {
+    const btn = event.currentTarget;
+    await navigator.clipboard.writeText(addressOf(f, target));
+    btn.textContent = "Kopiert";
+    setTimeout(() => btn.textContent = "Adresse kopieren", 1000);
   });
+
+  others.forEach(e => {
+    const btn = document.createElement("button");
+    btn.className = "btn copy entrance-btn";
+    btn.innerHTML = `${esc(e.label)}${e.specialties.length ? `<small>${e.specialties.map(esc).join(" · ")}</small>` : ""}`;
+    btn.addEventListener("click", () => navigateTo(f, e));
+    card.querySelector(".entrances").appendChild(btn);
+  });
+
+  return card;
+}
+
+function compactCard(item){
+  const { f, match, target, dist } = item;
+  const card = document.createElement("article");
+  card.className = "card compact";
+  const sub = [distanceText(dist) || f.district, match?.specialty ? hintText(item) : ""].filter(Boolean).join(" · ");
+  card.innerHTML = `
+    <button class="pick-btn" type="button"><h2>${esc(f.name)}</h2><span>${esc(sub)}</span></button>
+    <button class="btn outline nav-btn" type="button">Route</button>`;
+  card.querySelector(".pick-btn").addEventListener("click", () => select(f.id));
+  card.querySelector(".nav-btn").addEventListener("click", () => navigateTo(f, target));
+  return card;
 }
 
 locationBtn.addEventListener("click", () => {
@@ -363,6 +342,7 @@ locationBtn.addEventListener("click", () => {
     pos => {
       userPosition = { lat: pos.coords.latitude, lon: pos.coords.longitude };
       locationStatus.textContent = "Standort aktiv – Ergebnisse werden nach Entfernung sortiert.";
+      selectedId = null; // nächstes Ziel zuerst
       render();
     },
     () => {
@@ -376,11 +356,12 @@ document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", (
   document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
   btn.classList.add("active");
   category = btn.dataset.cat;
+  selectedId = null;
   search.value = "";
   render();
 }));
 
-search.addEventListener("input", render);
+search.addEventListener("input", () => { selectedId = null; render(); });
 
 fetch("data/koeln.json")
   .then(response => {
@@ -390,7 +371,6 @@ fetch("data/koeln.json")
   .then(json => {
     // Ungeprüfte Koordinaten werden nicht zur Navigation angeboten.
     facilities = json.facilities.filter(f => !hasUncheckedCoords(f));
-    addMarkers();
     render();
   })
   .catch(() => {

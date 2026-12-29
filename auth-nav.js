@@ -8,7 +8,7 @@ const configured = Boolean(config.apiKey && config.authDomain && config.projectI
 if (link && configured) {
   const auth = getAuth(initializeApp(config));
   const updateLink = (user) => {
-    link.textContent = user ? "Mein Konto" : "Anmelden";
+    link.textContent = user ? "Konto" : "Anmelden";
     link.setAttribute("aria-label", user ? "Mein RettMax-Konto öffnen" : "Anmelden oder registrieren");
   };
 
