@@ -37,7 +37,7 @@
       <textarea id="note" maxlength="500" rows="2"></textarea>
 
       <h2>Zufahrten</h2>
-      <p class="auth-hint">Wähle eine Zufahrt aus und tippe auf der Karte auf den genauen Anfahrtspunkt. Ein Krankenhaus erscheint nur unter „ZNA“, wenn eine Zufahrt „Notaufnahme“ oder „ZNA“ im Namen hat.</p>
+      <p class="auth-hint">Wähle eine Zufahrt aus und tippe auf der Karte auf den genauen Anfahrtspunkt.<span id="entranceIntro"></span></p>
       <div id="pickMap"></div>
       <button id="useLocation" class="btn copy" type="button">Meinen Standort als Punkt nehmen</button>
       <div id="entrances"></div>
@@ -65,6 +65,6 @@
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="auth-config.js"></script>
-  <script type="module" src="eintrag.js?v=6"></script>
+  <script type="module" src="eintrag.js?v=7"></script>
 </body>
 </html>

@@ -36,7 +36,39 @@ function status(message, kind = "") {
   $("status").className = "auth-status " + kind;
 }
 
+// Felder je Zielart. "Weiteres Ziel" nutzt die Krankenhaus-Felder.
+const hospital = {
+  name: ["Name der Einrichtung", "z. B. St. Marien-Hospital"], phone: "Telefon", note: ["Hinweis", ""],
+  specialties: true, hint: "z. B. an der Schranke klingeln",
+  intro: " Ein Krankenhaus erscheint nur unter „ZNA“, wenn eine Zufahrt „Notaufnahme“ oder „ZNA“ im Namen hat."
+};
+const FORMS = {
+  krankenhaus: hospital,
+  weitere: { ...hospital, intro: "" },
+  wache: {
+    name: ["Name der Wache", "z. B. Feuer- und Rettungswache 4 Ehrenfeld"], phone: "Telefon der Wache",
+    note: ["Träger", "z. B. Berufsfeuerwehr, DRK, Johanniter"], specialties: false, hint: "z. B. Tor links, Klingel", intro: ""
+  },
+  dialyse: {
+    name: ["Name des Dialysezentrums", "z. B. KfH-Nierenzentrum Köln-Merheim"], phone: "Telefon",
+    note: ["Träger, Öffnungszeiten, Hinweise", "z. B. KfH, Mo–Sa 7–19 Uhr"], specialties: false,
+    hint: "z. B. Liegendeingang auf der Rückseite", intro: ""
+  }
+};
+const formFor = () => FORMS[$("type").value] ?? hospital;
+const isDefaultLabel = (label) => /^(Zentrale Notaufnahme|Zufahrt( \d+)?)$/.test(label);
 const defaultLabel = () => ($("type").value === "krankenhaus" && !entrances.length ? "Zentrale Notaufnahme" : "Zufahrt " + (entrances.length + 1));
+
+function applyType() {
+  const form = formFor();
+  const label = (id) => document.querySelector(`label[for=${id}]`);
+  label("name").textContent = form.name[0];
+  $("name").placeholder = form.name[1];
+  label("phone").textContent = form.phone;
+  label("note").textContent = form.note[0];
+  $("note").placeholder = form.note[1];
+  $("entranceIntro").textContent = form.intro;
+}
 const newEntrance = () => ({ label: defaultLabel(), lat: null, lon: null, hint: "", specialties: [] });
 
 function drawPoints() {
@@ -65,6 +97,7 @@ function field(labelText, value, onInput, max) {
 }
 
 function renderEntrances() {
+  const form = formFor();
   $("entrances").replaceChildren(...entrances.map((entrance, i) => {
     const box = make("div", "entrance-box" + (i === active ? " active" : ""));
     const pick = make("button", "link-btn", (i === active ? "● " : "○ ") +
@@ -97,12 +130,14 @@ function renderEntrances() {
       row.append(input, name);
       more.append(row);
     }
+    const hint = field("Hinweis zur Anfahrt (optional)", entrance.hint, (v) => { entrance.hint = v; }, 120);
+    hint.querySelector("input").placeholder = form.hint;
     box.append(
       field("Bezeichnung", entrance.label, (v) => { entrance.label = v; }, 60),
       pick,
-      field("Hinweis zur Anfahrt (optional)", entrance.hint, (v) => { entrance.hint = v; }, 120),
-      more
+      hint
     );
+    if (form.specialties) box.append(more);
     if (entrances.length > 1) {
       const remove = make("button", "link-btn", "Zufahrt entfernen");
       remove.type = "button";
@@ -184,6 +219,7 @@ function start() {
     return option;
   }));
   entrances = [newEntrance()];
+  applyType();
   $("entryForm").hidden = false;
   map = L.map("pickMap").setView([50.9375, 6.9603], 11);
   L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_3u3g_1_f96f1132efea9e302ef77176", {
@@ -194,6 +230,16 @@ function start() {
   map.on("click", (event) => setPoint(event.latlng.lat, event.latlng.lng));
   renderEntrances();
 }
+
+$("type").addEventListener("change", () => {
+  // Automatisch vergebene Bezeichnungen passen sich der neuen Art an.
+  if (!editId && entrances.length === 1 && isDefaultLabel(entrances[0].label)) {
+    entrances[0].label = $("type").value === "krankenhaus" ? "Zentrale Notaufnahme" : "Zufahrt 1";
+  }
+  applyType();
+  renderEntrances();
+  checkDuplicates();
+});
 
 $("addEntrance").addEventListener("click", () => {
   if (entrances.length >= 20) return;
@@ -230,10 +276,12 @@ $("entryForm").addEventListener("submit", async (event) => {
       type: $("type").value, name: value("name"), altNames: [], address: value("street"), city: value("city"),
       district: value("district"), phone: value("phone"), note: value("note"), source: value("source"),
       entrances: entrances.map((e, i) => ({
-        id: "e" + (i + 1), label: e.label.trim(), lat: e.lat, lon: e.lon, hint: e.hint.trim(), specialties: e.specialties
+        id: "e" + (i + 1), label: e.label.trim(), lat: e.lat, lon: e.lon, hint: e.hint.trim(),
+        specialties: formFor().specialties ? e.specialties : []
       }))
     });
     event.target.reset();
+    applyType();
     entrances = [];
     entrances = [newEntrance()];
     active = 0;
@@ -258,7 +306,7 @@ async function save(value) {
     // Unbekannte Felder einer Zufahrt (z. B. eigene Adresse) bleiben erhalten.
     entrances: entrances.map((e, i) => ({
       ...e.original, id: e.original?.id ?? "e" + Date.now() + i, label: e.label.trim(), lat: e.lat, lon: e.lon,
-      hint: e.hint.trim(), specialties: e.specialties
+      hint: e.hint.trim(), specialties: formFor().specialties ? e.specialties : []
     }))
   };
   try {
@@ -292,6 +340,7 @@ async function loadEdit() {
   entrances = original.entrances.map((e) => ({
     original: e, label: e.label ?? "", lat: e.lat, lon: e.lon, hint: e.hint ?? "", specialties: [...(e.specialties ?? [])]
   }));
+  applyType();
   renderEntrances();
   if (entrances.length) map.setView([entrances[0].lat, entrances[0].lon], 16);
 }
