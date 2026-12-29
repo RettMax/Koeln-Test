@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10151c">
   <title>Eintrag anlegen – RettMax Köln</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 </head>
 <body class="auth-page">
   <header>
@@ -50,6 +50,10 @@
         <ul id="duplicateList"></ul>
         <label class="right-row"><input id="notDuplicate" type="checkbox"> Nein, das ist eine andere Einrichtung.</label>
       </div>
+      <div id="reasonBox" hidden>
+        <label for="reason">Grund der Änderung</label>
+        <textarea id="reason" minlength="3" maxlength="300" rows="2" placeholder="z. B. Zufahrt zur Notaufnahme wurde verlegt"></textarea>
+      </div>
       <button id="send" class="btn route auth-submit" type="submit">Zur Freigabe einreichen</button>
       <p id="status" class="auth-status" role="status" aria-live="polite"></p>
     </form>
@@ -61,6 +65,6 @@
   </main>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="auth-config.js"></script>
-  <script type="module" src="eintrag.js?v=4"></script>
+  <script type="module" src="eintrag.js?v=5"></script>
 </body>
 </html>

@@ -218,6 +218,11 @@ $("entryForm").addEventListener("submit", async (event) => {
   }
   $("send").disabled = true;
   const value = (id) => $(id).value.trim();
+  if (editId && value("reason").length < 3) {
+    $("send").disabled = false;
+    $("reason").focus();
+    return status("Bitte gib einen Grund für die Änderung an.", "error");
+  }
   if (editId) return save(value);
   try {
     await submitEntry(db, auth.currentUser, account, {
@@ -256,12 +261,13 @@ async function save(value) {
     }))
   };
   try {
-    const result = await saveEdit(db, auth.currentUser, account, editId, original, after);
+    const result = await saveEdit(db, auth.currentUser, account, editId, original, after, value("reason"));
     status({
       saved: "Gespeichert.",
       pending: "Danke! Name, Adresse, Art und Zufahrten werden erst nach Freigabe durch einen Admin sichtbar.",
       nothing: "Du hast nichts geändert."
     }[result], result === "nothing" ? "" : "success");
+    if (result !== "nothing") $("reason").value = "";
     const fresh = await getDoc(doc(db, "facilities", editId));
     original = fresh.data();
   } catch (error) {
@@ -278,6 +284,8 @@ async function loadEdit() {
   original = snapshot.data();
   document.querySelector("h1").textContent = "Eintrag bearbeiten";
   $("send").textContent = "Änderung speichern";
+  $("reasonBox").hidden = false;
+  $("reason").required = true;
   const ids = { type: "type", name: "name", street: "address", city: "city", district: "district", phone: "phone", note: "note", source: "source" };
   for (const [id, key] of Object.entries(ids)) $(id).value = original[key] ?? "";
   if (!account.rights.approveChanges) {

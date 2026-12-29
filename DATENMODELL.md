@@ -54,3 +54,4 @@ Die Dublettenprüfung (ähnlicher Name oder Zufahrt näher als 150 m) ist nur ei
 - `eintrag.html?id=…`: Telefon, Hinweis, Stadtteil ändern sich sofort; Art, Name, Adresse und Zufahrten werden
   Vorschläge unter `facilities/{id}/changes`. Konten mit `approveChanges` speichern direkt (`editedBy`, `editedAt`).
 - Der Import im Admin-Bereich übernimmt `data/koeln.json` nach Firestore. Ab dann zeigt die Übersicht nur noch Firestore.
+- Jede Bearbeitung braucht einen Grund (3–300 Zeichen): `reason` am Vorschlag, bei direkten Admin-Änderungen `editReason` am Eintrag.

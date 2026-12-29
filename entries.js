@@ -55,20 +55,20 @@ export function changedFields(before, after) {
 }
 
 // Speichert eine Bearbeitung. Admins direkt, sonst: Harmloses sofort, Riskantes als Vorschlag.
-export async function saveEdit(db, user, account, id, before, after) {
+export async function saveEdit(db, user, account, id, before, after, reason) {
   const changed = changedFields(before, after);
   if (!changed.length) return "nothing";
   const ref = doc(db, "facilities", id);
   const pick = (source, keys) => Object.fromEntries(keys.map((k) => [k, source[k]]));
   if (account.rights.approveChanges) {
-    await updateDoc(ref, { ...pick(after, changed), rev: before.rev + 1, editedBy: user.uid, editedAt: serverTimestamp() });
+    await updateDoc(ref, { ...pick(after, changed), rev: before.rev + 1, editedBy: user.uid, editedAt: serverTimestamp(), editReason: reason });
     return "saved";
   }
   const safe = changed.filter((k) => SAFE_FIELDS.includes(k));
   const risky = changed.filter((k) => !SAFE_FIELDS.includes(k) && k !== "source");
   const change = (keys, state) => ({
     patch: pick(after, keys), previous: pick(before, keys), status: state,
-    authorUid: user.uid, createdAt: serverTimestamp(), baseRev: before.rev
+    authorUid: user.uid, createdAt: serverTimestamp(), baseRev: before.rev, reason
   });
   if (safe.length) {
     const changeRef = doc(collection(db, "facilities", id, "changes"));

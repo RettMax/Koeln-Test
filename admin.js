@@ -23,14 +23,15 @@ let me = null;                 // eigenes Konto
 let users = new Map();         // uid → Konto
 let reports = [], facilities = [], changes = [];
 let tab = "reports";
-const sub = { reports: "open", entries: "submitted", users: "all" };
+const sub = { reports: "open", entries: "submitted", changes: "pending", users: "all" };
 let search = "";
 
 const tabs = {
   reports: { label: "Meldungen", allowed: () => me.rights.handleReports, filters: { open: "Offen", done: "Erledigt" } },
   entries: { label: "Einträge", allowed: () => me.rights.approveEntries || me.rights.deleteEntries,
     filters: { submitted: "Neu", approved: "Veröffentlicht", archived: "Archiv" } },
-  changes: { label: "Änderungen", allowed: () => me.rights.approveChanges, filters: {} },
+  changes: { label: "Änderungen", allowed: () => me.rights.approveChanges,
+    filters: { pending: "Offen", history: "Verlauf" } },
   users: { label: "Nutzer", allowed: () => true, filters: { all: "Alle", admins: "Admins", locked: "Gesperrt" } }
 };
 
@@ -139,7 +140,7 @@ function activityBox(uid) {
     ...facilities.filter((f) => f.authorUid === uid).map((f) => "Eintrag: " + f.name + " (" + tabs.entries.filters[f.status] + ")"),
     ...facilities.filter((f) => f.editedBy === uid).map((f) => "Direkt bearbeitet: " + f.name),
     ...changes.filter((c) => c.authorUid === uid).map((c) => "Änderung an " + (facilityOf(c.facilityId)?.name ?? c.facilityId)
-      + ": " + Object.keys(c.patch).map((k) => fieldNames[k] ?? k).join(", ")),
+      + ": " + Object.keys(c.patch).map((k) => fieldNames[k] ?? k).join(", ") + (c.reason ? " – " + c.reason : "")),
     ...reports.filter((r) => r.authorUid === uid).map((r) => "Meldung: " + (reasons[r.reason] ?? r.reason) + " – " + r.facilityName)
   ];
   box.append(...(lines.length ? lines : ["Noch nichts."]).map((line) => element("p", "addr", line)));
@@ -262,7 +263,8 @@ function entryCards() {
         element("p", "addr", [entry.address, entry.district, entry.phone].filter(Boolean).join(" · ")),
         element("p", "addr", "Hinweis: " + (entry.note || "–") + " · Quelle: " + (entry.source || "–")),
         element("p", "addr", "von " + nameOf(entry.authorUid)
-          + (entry.editedBy ? " · zuletzt bearbeitet von " + nameOf(entry.editedBy) + ", " + when(entry.editedAt) : ""))
+          + (entry.editedBy ? " · zuletzt bearbeitet von " + nameOf(entry.editedBy) + ", " + when(entry.editedAt)
+            + (entry.editReason ? " · Grund: " + entry.editReason : "") : ""))
       );
       const points = element("details", "more");
       points.append(element("summary", "", "Zufahrten (" + (clean(entry.id, entry)?.entrances.length ?? 0) + ")"));
@@ -305,12 +307,16 @@ async function decide(change, approve) {
 }
 
 function changeCards() {
-  return changes.filter((c) => c.status === "pending").map((change) => {
+  const history = sub.changes === "history";
+  const states = { pending: "Offen", applied: "Sofort übernommen", approved: "Freigegeben", rejected: "Abgelehnt" };
+  return changes.filter((c) => (c.status !== "pending") === history
+    && matches(facilityOf(c.facilityId)?.name, nameOf(c.authorUid), c.reason)).map((change) => {
     const entry = facilityOf(change.facilityId);
     const card = element("article", "card");
     card.append(
       element("div", "area", "Vorschlag von " + nameOf(change.authorUid) + " · " + when(change.createdAt)),
-      element("h3", "", entry?.name ?? change.facilityId)
+      element("h3", "", entry?.name ?? change.facilityId),
+      element("p", "addr", "Grund: " + (change.reason || "–"))
     );
     for (const key of Object.keys(change.patch)) {
       card.append(element("p", "addr", (fieldNames[key] ?? key) + " bisher: " + describe(key, change.previous[key])),
@@ -320,6 +326,11 @@ function changeCards() {
           card.append(link(e.label + " auf der Karte prüfen", `https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lon}`, true));
         }
       }
+    }
+    if (history) {
+      card.append(element("p", "addr", (states[change.status] ?? change.status)
+        + (change.decidedBy ? " von " + nameOf(change.decidedBy) + ", " + when(change.decidedAt) : "")));
+      return card;
     }
     const own = change.authorUid === auth.currentUser.uid;
     const stale = !entry || entry.status !== "approved" || change.baseRev !== entry.rev;

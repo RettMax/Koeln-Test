@@ -645,3 +645,8 @@ a.brand { text-decoration: none; color: inherit; }
 .change-new { margin: 0; font-size: 14px; color: #86efac; }
 #list .addr { margin: 0; overflow-wrap: anywhere; }
 a.link-btn { text-decoration: none; }
+
+/* Handy: große Tippflächen, Fenster passen auch bei offener Tastatur auf den Bildschirm. */
+.card-links .link-btn { min-height: 44px; display: inline-flex; align-items: center; touch-action: manipulation; }
+.modal { max-height: 100%; overflow-y: auto; }
+.modal select, .modal textarea { font-size: 16px; }

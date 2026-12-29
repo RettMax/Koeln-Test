@@ -112,6 +112,8 @@ service cloud.firestore {
     match /facilities/{fid} {
       function safeFields() { return ['phone', 'note', 'district', 'altNames']; }
       function riskyFields() { return ['type', 'name', 'address', 'city', 'entrances']; }
+      // Jede Bearbeitung nennt einen Grund.
+      function validReason(r) { return r is string && r.size() >= 3 && r.size() <= 300; }
 
       function validContent(d) {
         return d.type in ['krankenhaus', 'wache', 'dialyse', 'weitere']
@@ -187,7 +189,8 @@ service cloud.firestore {
         return request.resource.data.diff(resource.data).affectedKeys().hasAny(['editedAt'])
           && can('approveChanges')
           && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(safeFields().concat(riskyFields()).concat(['source', 'rev', 'editedBy', 'editedAt']))
+              .hasOnly(safeFields().concat(riskyFields()).concat(['source', 'rev', 'editedBy', 'editedAt', 'editReason']))
+          && validReason(request.resource.data.editReason)
           && request.resource.data.rev == resource.data.rev + 1
           && request.resource.data.editedBy == request.auth.uid
           && request.resource.data.editedAt == request.time
@@ -244,7 +247,8 @@ service cloud.firestore {
         allow read: if verified();
 
         allow create: if active()
-          && request.resource.data.keys().hasOnly(['patch','previous','status','authorUid','createdAt','baseRev'])
+          && request.resource.data.keys().hasOnly(['patch','previous','status','authorUid','createdAt','baseRev','reason'])
+          && validReason(request.resource.data.reason)
           && request.resource.data.authorUid == request.auth.uid
           && request.resource.data.createdAt == request.time
           && request.resource.data.patch.keys().size() > 0

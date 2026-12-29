@@ -19,36 +19,47 @@ function setStatus(message, kind = "") {
   $("reportStatus").className = "auth-status " + kind;
 }
 
-$("grid").addEventListener("click", async (event) => {
-  const button = event.target.closest(".report-btn");
-  if (!button) return;
-  facility = { id: button.dataset.id, name: button.dataset.name };
+// Liefert, warum nicht gemeldet werden kann ("" = alles in Ordnung).
+async function findProblem() {
+  await auth.authStateReady(); // direkt nach dem Seitenaufruf ist die Anmeldung noch nicht geladen
   // Nach dem Klick auf den Bestätigungslink muss der Status neu geladen werden.
   if (user && !user.emailVerified) {
     await user.reload();
     if (user.emailVerified) await user.getIdToken(true);
   }
-  let problem = user?.emailVerified ? "" : "Zum Melden brauchst du ein Konto mit bestätigter E-Mail-Adresse.";
-  if (!problem) {
-    try {
-      const account = await loadAccount(db, user);
-      if (!account) problem = "Wähle zuerst deinen Benutzernamen.";
-      else if (account.locked) problem = "Dein Konto ist gesperrt.";
-    } catch (error) {
-      console.error(error);
-      problem = "Dein Konto konnte nicht geladen werden (" + (error.code ?? error.message) + ").";
-    }
-  }
-  const allowed = !problem;
-  $("reportProblem").textContent = problem;
+  if (!user?.emailVerified) return "Zum Melden brauchst du ein Konto mit bestätigter E-Mail-Adresse.";
+  const account = await loadAccount(db, user);
+  if (!account) return "Wähle zuerst deinen Benutzernamen.";
+  return account.locked ? "Dein Konto ist gesperrt." : "";
+}
+
+let request = 0;
+$("grid").addEventListener("click", async (event) => {
+  const button = event.target.closest(".report-btn");
+  if (!button) return;
+  facility = { id: button.dataset.id, name: button.dataset.name };
+  // Das Fenster erscheint sofort; auf dem Handy kann die Prüfung einige Sekunden dauern.
+  const current = ++request;
   $("reportTarget").textContent = facility.name;
-  $("reportForm").hidden = !allowed;
-  $("reportLogin").hidden = allowed;
-  setStatus("");
+  $("reportForm").hidden = true;
+  $("reportLogin").hidden = true;
+  setStatus("Konto wird geprüft …");
   $("reportModal").style.display = "flex";
+  let problem;
+  try {
+    problem = await findProblem();
+  } catch (error) {
+    console.error(error);
+    problem = "Dein Konto konnte nicht geladen werden (" + (error.code ?? error.message) + ").";
+  }
+  if (current !== request) return; // inzwischen geschlossen oder neu geöffnet
+  $("reportProblem").textContent = problem;
+  $("reportForm").hidden = Boolean(problem);
+  $("reportLogin").hidden = !problem;
+  setStatus("");
 });
 
-$("reportClose").addEventListener("click", () => { $("reportModal").style.display = "none"; });
+$("reportClose").addEventListener("click", () => { request++; $("reportModal").style.display = "none"; });
 
 $("reportForm").addEventListener("submit", async (event) => {
   event.preventDefault();

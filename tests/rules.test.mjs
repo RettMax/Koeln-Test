@@ -49,7 +49,7 @@ function create(uid, id, counter = {}) {
 const submit = (uid, extra = {}) => ({ ...stored({ status: "submitted", authorUid: uid }), createdAt: now(), ...extra });
 function propose(d, uid, cid, patch, previous, status = "pending") {
   return setDoc(doc(d, "facilities/a/changes", cid),
-    { patch, previous, status, authorUid: uid, createdAt: now(), baseRev: 0 });
+    { patch, previous, status, authorUid: uid, createdAt: now(), baseRev: 0, reason: "Testgrund" });
 }
 function approve(d, uid, cid, patch) {
   const b = writeBatch(d);
@@ -61,7 +61,7 @@ function safe(d, uid, patch, previous) {
   const b = writeBatch(d);
   b.update(doc(d, "facilities/a"), { ...patch, lastChangeId: "s1" });
   b.set(doc(d, "facilities/a/changes/s1"),
-    { patch, previous, status: "applied", authorUid: uid, createdAt: now(), baseRev: 0 });
+    { patch, previous, status: "applied", authorUid: uid, createdAt: now(), baseRev: 0, reason: "Testgrund" });
   return b.commit();
 }
 
@@ -228,10 +228,11 @@ test("Eigene Einträge und Freigabeliste lesen", async () => {
 });
 test("Admin bearbeitet direkt, andere nicht", async () => {
   const edit = (uid, extra = {}) => updateDoc(doc(db(uid), "facilities/a"),
-    { name: "Neuer Name", entrances: moved, rev: 1, editedBy: uid, editedAt: now(), ...extra });
+    { name: "Neuer Name", entrances: moved, rev: 1, editedBy: uid, editedAt: now(), editReason: "Testgrund", ...extra });
   await assertFails(edit("u1"));
   await assertFails(edit("admin", { authorUid: "admin" }));
   await assertFails(edit("admin", { rev: 5 }));
+  await assertFails(edit("admin", { editReason: "" }));
   await assertSucceeds(edit("admin"));
 });
 test("Import: 26 Einträge in einem Schreibvorgang, nur mit approveEntries", async () => {
@@ -251,4 +252,11 @@ test("Offene Änderungen aller Einträge nur mit approveChanges", async () => {
   await assertSucceeds(getDocs(collectionGroup(db("admin"), "changes")));
   await assertFails(getDocs(collectionGroup(db("u1"), "changes")));
   await assertSucceeds(getDocs(collection(db("admin"), "facilities")));
+});
+test("Vorschlag ohne Grund wird abgelehnt", async () => {
+  const change = (cid, extra) => setDoc(doc(db("u1"), "facilities/a/changes", cid),
+    { patch: { address: "Neu" }, previous: { address: "Weg 1" }, status: "pending", authorUid: "u1", createdAt: now(), baseRev: 0, ...extra });
+  await assertFails(change("ohne", {}));
+  await assertFails(change("kurz", { reason: "x" }));
+  await assertSucceeds(change("mit", { reason: "Umgezogen" }));
 });
