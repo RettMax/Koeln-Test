@@ -642,7 +642,10 @@ a.brand { text-decoration: none; color: inherit; }
 .chips .btn { flex: none; }
 .chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 14px Figtree, sans-serif; cursor: pointer; }
 .chip.active { background: var(--panel); color: var(--text); border-color: #4d8dff; }
-.change-new { margin: 0; font-size: 14px; color: #86efac; }
+.diff { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.diff-removed { color: #fca5a5; }
+.diff-added { color: #86efac; }
+.diff-changed { color: #fde047; }
 #list .addr { margin: 0; overflow-wrap: anywhere; }
 a.link-btn { text-decoration: none; }
 

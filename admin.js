@@ -288,10 +288,55 @@ function entryCards() {
 }
 
 /* ---------- Änderungen ---------- */
-function describe(key, value) {
-  if (key !== "entrances") return String(value || "–");
-  return (value ?? []).map((e) => `${e.label} (${e.lat}, ${e.lon})`
-    + (e.specialties?.length ? ": " + e.specialties.join(", ") : "") + (e.hint ? " – " + e.hint : "")).join(" | ");
+// Nur die Unterschiede eines Vorschlags: entfernt rot, neu grün, geändert gelb.
+function diffLine(kind, text) {
+  const words = { removed: "Entfernt", added: "Neu", changed: "Geändert" };
+  return element("p", "diff diff-" + kind, words[kind] + " · " + text);
+}
+function valueDiff(label, before, after) {
+  const [from, to] = [String(before ?? "").trim(), String(after ?? "").trim()];
+  if (from === to) return null;
+  if (!from) return diffLine("added", label + ": " + to);
+  if (!to) return diffLine("removed", label + ": " + from);
+  return diffLine("changed", label + ": " + from + " → " + to);
+}
+const mapLink = (text, e) => link(text, `https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lon}`, true);
+const distance = (a, b) => Math.round(Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * Math.PI / 180)) * 111320);
+const entranceText = (e) => [e.label, e.hint, (e.specialties ?? []).join(", ")].filter(Boolean).join(" · ");
+
+function entranceDiff(before = [], after = []) {
+  const nodes = [];
+  const old = new Map(before.map((e) => [e.id, e]));
+  for (const e of after) {
+    const prev = old.get(e.id);
+    old.delete(e.id);
+    if (!prev) {
+      nodes.push(diffLine("added", "Zufahrt: " + entranceText(e)), mapLink(e.label + " auf der Karte prüfen", e));
+      continue;
+    }
+    const name = "Zufahrt „" + e.label + "“";
+    nodes.push(valueDiff("Bezeichnung", prev.label, e.label), valueDiff(name + ", Hinweis", prev.hint, e.hint));
+    if (prev.lat !== e.lat || prev.lon !== e.lon) {
+      nodes.push(diffLine("changed", name + ": Punkt um " + distance(prev, e) + " m verschoben"),
+        mapLink("Alten Punkt ansehen", prev), mapLink("Neuen Punkt ansehen", e));
+    }
+    const [had, has] = [prev.specialties ?? [], e.specialties ?? []];
+    const gone = had.filter((x) => !has.includes(x));
+    const added = has.filter((x) => !had.includes(x));
+    if (gone.length) nodes.push(diffLine("removed", name + ", Fachrichtungen: " + gone.join(", ")));
+    if (added.length) nodes.push(diffLine("added", name + ", Fachrichtungen: " + added.join(", ")));
+  }
+  for (const e of old.values()) nodes.push(diffLine("removed", "Zufahrt: " + entranceText(e)));
+  return nodes.filter(Boolean);
+}
+
+function changeDiff(change) {
+  return Object.keys(change.patch).flatMap((key) => {
+    const [before, after] = [change.previous[key], change.patch[key]];
+    if (key === "entrances") return entranceDiff(before, after);
+    const show = (v) => (key === "type" ? TYPES[v] ?? v : v);
+    return valueDiff(fieldNames[key] ?? key, show(before), show(after)) ?? [];
+  });
 }
 
 async function decide(change, approve) {
@@ -319,15 +364,7 @@ function changeCards() {
       element("p", "addr", "Grund: " + (change.reason || "–")),
       element("p", "addr", "Quelle: " + (change.source || "–"))
     );
-    for (const key of Object.keys(change.patch)) {
-      card.append(element("p", "addr", (fieldNames[key] ?? key) + " bisher: " + describe(key, change.previous[key])),
-        element("p", "change-new", "Neu: " + describe(key, change.patch[key])));
-      if (key === "entrances") {
-        for (const e of clean("x", change.patch)?.entrances ?? []) {
-          card.append(link(e.label + " auf der Karte prüfen", `https://www.google.com/maps/search/?api=1&query=${e.lat},${e.lon}`, true));
-        }
-      }
-    }
+    card.append(...changeDiff(change));
     if (history) {
       card.append(element("p", "addr", (states[change.status] ?? change.status)
         + (change.decidedBy ? " von " + nameOf(change.decidedBy) + ", " + when(change.decidedAt) : "")));
