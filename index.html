@@ -221,15 +221,25 @@ const search = document.getElementById("search");
 const locationBtn = document.getElementById("locationBtn");
 const locationStatus = document.getElementById("locationStatus");
 
+// Gesucht wird ab Wortanfang, sonst findet "Urologie" auch die "Neurologie".
+// Nur diese Grundwörter zählen auch mitten im Wort (Unfallchirurgie, Gerontopsychiatrie).
+const compounds = ["chirurgie", "medizin", "psychiatrie", "radiologie"];
+function matches(text, q){
+  const value = normalizeText(text);
+  return value.startsWith(q)
+    || value.split(/[^a-z0-9]+/).some(word => word.startsWith(q))
+    || (compounds.some(c => c.startsWith(q) && q.length >= 5) && value.includes(q));
+}
+
 // Sucht die Zufahrt, deren Fachrichtung oder Bezeichnung zur Eingabe passt.
 function matchEntrance(f, q){
   if (!q) return null;
   for (const e of f.entrances) {
     const specialty = e.specialties.find(s => normalizeText(s).startsWith(q))
-      ?? e.specialties.find(s => normalizeText(s).includes(q));
+      ?? e.specialties.find(s => matches(s, q));
     if (specialty) return { entrance: e, specialty };
   }
-  const e = f.entrances.find(e => normalizeText(e.label).includes(q));
+  const e = f.entrances.find(e => matches(e.label, q));
   if (e) return { entrance: e, specialty: null };
   // Spitznamen: erst ab drei Zeichen als Wortanfang, kürzere nur genau.
   for (const e of f.entrances) {
@@ -372,7 +382,8 @@ function render(){
     .filter(f => categoryOf(f) === category)
     .map(f => ({ f, match: matchEntrance(f, q) }))
     .filter(({ f, match }) => !q || match ||
-      [f.name, f.district, f.note, ...f.entrances.map(e => addressOf(f, e))].some(v => normalizeText(v).includes(q)))
+      [f.name, f.district, ...f.entrances.map(e => addressOf(f, e))].some(v => normalizeText(v).includes(q))
+      || matches(f.note ?? "", q))
     .map(x => {
       const picked = x.f.entrances.find(e => e.id === chosen.get(x.f.id));
       const target = picked ?? x.match?.entrance ?? x.f.entrances[0];
