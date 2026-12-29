@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test data.test.mjs && cd .. && tests/node_modules/.bin/firebase emulators:exec --only firestore --project demo-rettmax \"node --test tests/rules.test.mjs\""
+    "test": "node --test data.test.mjs && cd .. && tests/node_modules/.bin/firebase emulators:exec --only firestore --project demo-rettmax --config tests/firebase.json \"node --test tests/rules.test.mjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",
