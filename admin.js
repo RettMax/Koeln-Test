@@ -150,6 +150,15 @@ async function decide(entry, approve, button) {
   }
 }
 
+// Gleiche Einteilung wie auf der Übersicht (categoryOf in index.html).
+function tabOf(entry) {
+  if (entry.type === "dialyse") return "Dialyse";
+  if (entry.type === "wache") return "Wachen";
+  const emergency = entry.type === "krankenhaus" && (/psychiatrische notfall/i.test(entry.note)
+    || (clean(entry.id, entry)?.entrances ?? []).some((e) => /notaufnahme|\bzna\b/i.test(e.label)));
+  return emergency ? "ZNA" : "Weitere (keine Zufahrt heißt Notaufnahme oder ZNA)";
+}
+
 function renderEntries() {
   if (!entries.length) $("reports").append(element("p", "addr", "Keine Einträge warten auf Freigabe."));
   for (const entry of entries) {
@@ -159,7 +168,8 @@ function renderEntries() {
       element("h3", "", entry.name),
       element("p", "addr", [entry.address, entry.city, entry.district, entry.phone].filter(Boolean).join(" · ")),
       element("p", "addr", "Hinweis: " + (entry.note || "–") + " · Quelle: " + (entry.source || "–")),
-      element("p", "addr", "von " + nameOf(entry.authorUid))
+      element("p", "addr", "von " + nameOf(entry.authorUid)),
+      element("p", "addr", "Erscheint unter: " + tabOf(entry))
     );
     for (const entrance of clean(entry.id, entry)?.entrances ?? []) {
       const link = element("a", "link-btn", entrance.label + " auf der Karte prüfen");

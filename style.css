@@ -619,5 +619,19 @@ a.brand { text-decoration: none; color: inherit; }
 .entrance-box.active { border-color: #4d8dff; }
 .entrance-box .link-btn { text-align: left; }
 #pickMap { height: 320px; border-radius: 14px; z-index: 0; background: var(--panel); }
-.add-entry { display: block; margin: 0 0 14px; }
+.add-btn {
+  position: absolute;
+  z-index: 1;
+  left: 14px;
+  bottom: 28px;
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: #f1f4f8;
+  color: #10151c;
+  font-weight: 800;
+  text-decoration: none;
+}
 #reports a.link-btn { text-decoration: none; }

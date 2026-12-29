@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
 </head>
  
 <body class="map-page">
@@ -28,6 +28,7 @@
       <input id="search" class="search" type="search" aria-label="Suche" placeholder="Ziel oder Fachrichtung …">
       <a class="auth-link" href="auth.html">Anmelden</a>
     </div>
+    <a class="add-btn" href="eintrag.html">+ Eintrag</a>
     <button id="locationBtn" class="locate-btn" type="button" aria-label="Meinen Standort verwenden" title="Meinen Standort verwenden">◎</button>
   </div>
 
@@ -46,8 +47,6 @@
       <div id="empty" class="empty">Keine passenden Ziele gefunden.</div>
 
       <div class="below">
-      <a class="btn copy add-entry" href="eintrag.html">+ Eintrag anlegen</a>
-
       <div class="warning">
         <b>Wichtig:</b> Diese Seite ist ein Navigations-/Adressverzeichnis und ersetzt keine rettungsdienstliche Zielentscheidung.
         Vor dem Einsatz sollte die hinterlegte Anfahrtsadresse mit der aktuellen Vorgabe der jeweiligen Einrichtung abgeglichen werden.
@@ -126,7 +125,7 @@ const hasUncheckedCoords = f => f.entrances.some(e => e.hint === "Koordinaten un
 function categoryOf(f){
   if (f.type === "dialyse") return "Dialyse";
   if (f.type === "wache") return "Wachen";
-  if (f.type === "krankenhaus" && f.entrances.some(e => e.label === "Zentrale Notaufnahme" || /psychiatrische notfall/i.test(f.note))) return "ZNA";
+  if (f.type === "krankenhaus" && f.entrances.some(e => /notaufnahme|\bzna\b/i.test(e.label) || /psychiatrische notfall/i.test(f.note))) return "ZNA";
   return "Weitere";
 }
 
