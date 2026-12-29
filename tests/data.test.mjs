@@ -22,3 +22,9 @@ test("Uniklinik: HNO führt zu Anfahrt 1", () => {
   const e = get("Uniklinik Köln").entrances.filter((x) => x.specialties.includes("HNO"));
   assert.deepEqual(e.map((x) => x.label), ["Anfahrt 1"]);
 });
+
+test("Spitznamen gehören zu vorhandenen Fachrichtungen", async () => {
+  const { readFileSync } = await import("node:fs");
+  const data = JSON.parse(readFileSync(new URL("../data/koeln.json", import.meta.url), "utf8"));
+  for (const name of Object.keys(data.aliases)) assert.ok(data.specialties.includes(name), name);
+});

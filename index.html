@@ -16,7 +16,7 @@
   <title>RettMax Köln – Navigation</title>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
  
 <body class="map-page">
@@ -112,6 +112,7 @@
 <script>
 // Alle Einrichtungen und Zufahrten stehen in data/koeln.json.
 let facilities = [];
+let aliases = {}; // Spitznamen je Fachrichtung (data/koeln.json)
 let base = [], live = []; // Dateidaten und freigegebene Einträge aus Firestore
 
 // Einträge und Zufahrten werden später von Nutzern gepflegt: immer maskieren.
@@ -199,7 +200,7 @@ function focusMap(selected){
 }
 
 function normalizeText(v){
-  return v ? v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"") : "";
+  return v ? v.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/ß/g,"ss") : "";
 }
 
 function distanceKm(a,b,c,d){
@@ -229,7 +230,16 @@ function matchEntrance(f, q){
     if (specialty) return { entrance: e, specialty };
   }
   const e = f.entrances.find(e => normalizeText(e.label).includes(q));
-  return e ? { entrance: e, specialty: null } : null;
+  if (e) return { entrance: e, specialty: null };
+  // Spitznamen: erst ab drei Zeichen als Wortanfang, kürzere nur genau.
+  for (const e of f.entrances) {
+    const specialty = e.specialties.find(s => (aliases[s] ?? []).some(a => {
+      const name = normalizeText(a);
+      return name === q || (q.length >= 3 && name.startsWith(q));
+    }));
+    if (specialty) return { entrance: e, specialty, alias: true };
+  }
+  return null;
 }
 
 const scroller = document.getElementById("scroller");
@@ -374,6 +384,8 @@ function render(){
     });
 
   if (userPosition) items.sort((a, b) => a.dist - b.dist);
+  // Treffer über den Namen der Fachrichtung stehen vor Treffern über Spitznamen.
+  items.sort((a, b) => Boolean(a.match?.alias) - Boolean(b.match?.alias));
 
   shown = items;
   grid.replaceChildren(...items.map(itemCard));
@@ -407,7 +419,8 @@ function itemCard(item){
       </div>
       ${dist !== undefined ? `<div class="distance">${distanceText(dist)}<small>Luftlinie</small></div>` : ""}
     </div>
-    ${f.entrances.length > 1 ? `<div class="entrance-hint">${esc(hintText(item))}<small>Zuordnung noch ungeprüft</small></div>` : ""}
+    ${f.entrances.length > 1 ? `<div class="entrance-hint">${esc(hintText(item))}<small>Zuordnung noch ungeprüft</small></div>`
+      : item.match?.specialty ? `<div class="entrance-hint">Treffer: ${esc(item.match.specialty)}</div>` : ""}
     <div class="addr">${esc(addressOf(f, target))}</div>
     <button class="btn route nav-btn" type="button">Navigation starten</button>
     <details class="more">
@@ -499,6 +512,7 @@ fetch("data/koeln.json")
   })
   .then(json => {
     // Ungeprüfte Koordinaten werden nicht zur Navigation angeboten.
+    aliases = json.aliases ?? {};
     base = json.facilities.filter(f => !hasUncheckedCoords(f));
     facilities = [...base, ...live];
     render();

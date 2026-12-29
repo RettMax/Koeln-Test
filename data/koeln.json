@@ -1,34 +1,51 @@
 {
   "specialties": [
+    "Allgemeinchirurgie",
     "Allgemeinmedizin",
     "Anästhesiologie",
+    "Angiologie",
     "Augenheilkunde",
+    "Chest Pain Unit",
     "Chirurgie",
     "Dermatologie",
     "Diabetologie",
+    "Druckkammer",
+    "Endokrinologie",
     "Frauenheilkunde",
     "Frührehabilitation",
     "Gastroenterologie",
     "Geburtshilfe",
+    "Gefäßchirurgie",
     "Geriatrie",
     "Gerontopsychiatrie",
     "Gynäkologie",
+    "Hämatologie",
+    "Handchirurgie",
+    "Herzchirurgie",
+    "Herzkatheterlabor",
     "HNO",
+    "Infektiologie",
     "Innere Medizin",
+    "Intensivmedizin",
     "Kardiologie",
     "Kinder- und Jugendmedizin",
     "Kinder- und Jugendpsychiatrie",
     "Kinderanästhesiologie",
     "Kinderchirurgie",
     "Kinderradiologie",
+    "Mund-Kiefer-Gesichtschirurgie",
     "Neonatologie",
     "Nephrologie",
     "Neurochirurgie",
     "Neurologie",
+    "Neuroradiologie",
+    "Notfallmedizin",
+    "Nuklearmedizin",
     "Onkologie",
     "Orthopädie",
     "Pädiatrie",
     "Pädiatrische Intensivmedizin",
+    "Palliativmedizin",
     "Perinatalzentrum",
     "Plastische Chirurgie",
     "Pneumologie",
@@ -36,13 +53,251 @@
     "Psychosomatik",
     "Psychotherapie",
     "Radiologie",
+    "Replantation",
     "Rheumatologie",
+    "Schockraum",
+    "Schwerbrandverletzte",
     "Seelische Gesundheit",
+    "Strahlentherapie",
+    "Stroke Unit",
     "Suchtbehandlung",
+    "Thoraxchirurgie",
+    "Toxikologie",
     "Traumazentrum",
     "Unfallchirurgie",
-    "Urologie"
+    "Urologie",
+    "Viszeralchirurgie"
   ],
+  "aliases": {
+    "Viszeralchirurgie": [
+      "viszeral",
+      "bauch",
+      "bauchchirurgie",
+      "gefaess",
+      "abdomen",
+      "darm",
+      "gefäß"
+    ],
+    "Gefäßchirurgie": [
+      "gefäß",
+      "gefaess",
+      "aorta",
+      "aneurysma",
+      "vaskulär",
+      "viszeral"
+    ],
+    "Allgemeinchirurgie": [
+      "allgemeine chirurgie",
+      "ach"
+    ],
+    "Thoraxchirurgie": [
+      "thorax",
+      "lunge"
+    ],
+    "Herzchirurgie": [
+      "herz",
+      "kardiochirurgie",
+      "bypass"
+    ],
+    "Handchirurgie": [
+      "hand"
+    ],
+    "Mund-Kiefer-Gesichtschirurgie": [
+      "mkg",
+      "kiefer",
+      "gesicht",
+      "zahn"
+    ],
+    "Unfallchirurgie": [
+      "unfall",
+      "uch",
+      "trauma"
+    ],
+    "Traumazentrum": [
+      "trauma",
+      "polytrauma"
+    ],
+    "Orthopädie": [
+      "knochen",
+      "gelenk",
+      "ortho"
+    ],
+    "Neurochirurgie": [
+      "nch",
+      "kopf",
+      "schädel",
+      "sht",
+      "hirnblutung",
+      "wirbelsäule"
+    ],
+    "Neurologie": [
+      "neuro",
+      "schlaganfall",
+      "apoplex",
+      "epilepsie",
+      "krampf"
+    ],
+    "Stroke Unit": [
+      "stroke",
+      "schlaganfall",
+      "apoplex"
+    ],
+    "Neuroradiologie": [
+      "thrombektomie"
+    ],
+    "Kardiologie": [
+      "kardio",
+      "herz",
+      "herzinfarkt",
+      "infarkt",
+      "acs",
+      "stemi"
+    ],
+    "Chest Pain Unit": [
+      "cpu",
+      "brustschmerz",
+      "herzinfarkt",
+      "acs"
+    ],
+    "Herzkatheterlabor": [
+      "herzkatheter",
+      "katheter",
+      "pci",
+      "stemi"
+    ],
+    "Angiologie": [
+      "gefäß"
+    ],
+    "HNO": [
+      "hals",
+      "nase",
+      "ohr",
+      "nasenbluten"
+    ],
+    "Augenheilkunde": [
+      "auge",
+      "augen"
+    ],
+    "Gynäkologie": [
+      "gyn",
+      "frauen"
+    ],
+    "Geburtshilfe": [
+      "geburt",
+      "entbindung",
+      "schwanger",
+      "kreißsaal",
+      "kreisssaal"
+    ],
+    "Perinatalzentrum": [
+      "frühgeburt",
+      "frühchen"
+    ],
+    "Neonatologie": [
+      "neugeborene",
+      "frühchen"
+    ],
+    "Pädiatrie": [
+      "kinder",
+      "päd"
+    ],
+    "Kinder- und Jugendmedizin": [
+      "päd",
+      "pädiatrie"
+    ],
+    "Kinder- und Jugendpsychiatrie": [
+      "kjp"
+    ],
+    "Psychiatrie": [
+      "psych",
+      "suizid"
+    ],
+    "Suchtbehandlung": [
+      "sucht",
+      "entzug",
+      "drogen",
+      "alkohol"
+    ],
+    "Nephrologie": [
+      "niere",
+      "dialyse"
+    ],
+    "Urologie": [
+      "uro",
+      "blase",
+      "harn",
+      "hoden"
+    ],
+    "Gastroenterologie": [
+      "gastro",
+      "magen",
+      "darm",
+      "leber",
+      "gi-blutung"
+    ],
+    "Pneumologie": [
+      "lunge",
+      "atemnot",
+      "copd",
+      "beatmung"
+    ],
+    "Diabetologie": [
+      "diabetes",
+      "zucker"
+    ],
+    "Endokrinologie": [
+      "hormone",
+      "schilddrüse"
+    ],
+    "Hämatologie": [
+      "blut",
+      "leukämie"
+    ],
+    "Onkologie": [
+      "krebs",
+      "tumor"
+    ],
+    "Infektiologie": [
+      "infektion",
+      "isolation"
+    ],
+    "Intensivmedizin": [
+      "its",
+      "intensiv",
+      "icu"
+    ],
+    "Schockraum": [
+      "polytrauma"
+    ],
+    "Schwerbrandverletzte": [
+      "verbrennung",
+      "brandverletzung",
+      "brandverletzte"
+    ],
+    "Replantation": [
+      "amputation",
+      "amputat"
+    ],
+    "Druckkammer": [
+      "hbo",
+      "co-vergiftung",
+      "kohlenmonoxid",
+      "taucher",
+      "rauchgas"
+    ],
+    "Toxikologie": [
+      "vergiftung",
+      "intox",
+      "giftnotfall"
+    ],
+    "Geriatrie": [
+      "alter",
+      "geri"
+    ],
+    "Dermatologie": [
+      "haut"
+    ]
+  },
   "facilities": [
     {
       "id": "uniklinik-koeln",

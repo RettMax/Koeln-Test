@@ -19,6 +19,7 @@ const make = (tag, className = "", text) => {
 let account = null;
 let known = [];          // vorhandene Ziele für die Dubletten-Prüfung
 let specialties = [];
+let aliases = {};
 let entrances = [];
 let active = 0;
 let map = null;
@@ -73,6 +74,14 @@ function renderEntrances() {
     more.addEventListener("toggle", () => { entrance.open = more.open; });
     const summary = make("summary", "", `Fachrichtungen (${entrance.specialties.length})`);
     more.append(summary);
+    const filter = make("input");
+    filter.placeholder = "Filtern, z. B. Gefäß";
+    filter.addEventListener("input", () => {
+      const q = filter.value.trim().toLowerCase();
+      more.querySelectorAll(".right-row").forEach((row) => { row.hidden = !row.dataset.terms.includes(q); });
+    });
+    filter.addEventListener("keydown", (event) => { if (event.key === "Enter") event.preventDefault(); });
+    more.append(filter);
     for (const name of specialties) {
       const row = make("label", "right-row");
       const input = make("input");
@@ -82,6 +91,7 @@ function renderEntrances() {
         entrance.specialties = input.checked ? [...entrance.specialties, name] : entrance.specialties.filter((s) => s !== name);
         summary.textContent = `Fachrichtungen (${entrance.specialties.length})`;
       });
+      row.dataset.terms = [name, ...(aliases[name] ?? [])].join(" ").toLowerCase();
       row.append(input, name);
       more.append(row);
     }
@@ -161,6 +171,7 @@ async function loadKnown() {
     getDocs(query(collection(db, "facilities"), where("status", "==", "approved")))
   ]);
   specialties = local.specialties;
+  aliases = local.aliases ?? {};
   known = [...local.facilities, ...live.docs.map((d) => clean(d.id, d.data())).filter(Boolean)];
 }
 

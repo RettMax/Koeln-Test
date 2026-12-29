@@ -635,3 +635,4 @@ a.brand { text-decoration: none; color: inherit; }
   text-decoration: none;
 }
 #reports a.link-btn { text-decoration: none; }
+.right-row[hidden] { display: none; }
