@@ -26,7 +26,7 @@ const status = document.getElementById("authStatus");
 const title = document.getElementById("authTitle");
 const intro = document.getElementById("authIntro");
 const nameField = document.getElementById("nameField");
-const nameInput = document.getElementById("displayName");
+const nameInput = document.getElementById("handle");
 const confirmField = document.getElementById("confirmField");
 const confirmInput = document.getElementById("confirmPassword");
 const passwordHint = document.getElementById("passwordHint");
@@ -93,6 +93,7 @@ function renderMode() {
 }
 
 function showSession(user) {
+  if (registering) return; // Ansicht erst wechseln, wenn die Registrierung fertig ist
   showProfile(user);
   if (!user) {
     sessionPanel.hidden = true;
@@ -170,17 +171,20 @@ form.addEventListener("submit", async (event) => {
       }
       registering = true;
       const credential = await createUserWithEmailAndPassword(auth, email, password);
-      await updateProfile(credential.user, { displayName: username });
-      await sendEmailVerification(credential.user);
       let problem = "";
       try {
         await createAccount(db, credential.user, username);
       } catch (error) {
         console.error(error);
-        problem = error.code === "rettmax/name-taken"
-          ? "Der Benutzername ist schon vergeben, wähle unten einen anderen."
-          : "Der Benutzername wird beim nächsten Laden automatisch gespeichert (" + (error.code ?? "unbekannter Fehler") + ").";
+        if (error.code === "rettmax/name-taken") {
+          // Kein Konto mit vergebenem Namen: die gerade angelegte Anmeldung wieder entfernen.
+          await credential.user.delete();
+          throw error;
+        }
+        problem = "Der Benutzername wird beim nächsten Laden automatisch gespeichert (" + (error.code ?? "unbekannter Fehler") + ").";
       }
+      await updateProfile(credential.user, { displayName: username });
+      await sendEmailVerification(credential.user);
       registering = false;
       await credential.user.reload();
       showSession(auth.currentUser);

@@ -3,3 +3,6 @@
 for (const type of ["gesturestart", "gesturechange"]) {
   document.addEventListener(type, (event) => event.preventDefault(), { passive: false });
 }
+
+// Damit iOS beim Antippen den gedrückten Zustand (:active) zeigt.
+document.addEventListener("touchstart", () => {}, { passive: true });

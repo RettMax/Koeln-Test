@@ -14,12 +14,12 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="RettMax">
-  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=2">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=3">
   <link rel="manifest" href="manifest.webmanifest">
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 </head>
  
 <body class="map-page">
@@ -32,7 +32,7 @@
       <a class="auth-link" href="auth.html">Anmelden</a>
     </div>
     <a class="add-btn" href="eintrag.html">+ Eintrag</a>
-    <button id="locationBtn" class="locate-btn" type="button" aria-label="Meinen Standort verwenden" title="Meinen Standort verwenden">◎</button>
+    <button id="locationBtn" class="locate-btn" type="button" aria-label="Meinen Standort verwenden" title="Meinen Standort verwenden"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M21 3 3 10.5l8 2.5 2.5 8z" fill="currentColor"/></svg></button>
   </div>
 
   <main class="panel">
@@ -45,7 +45,7 @@
     </nav>
 
     <div id="scroller" class="panel-body">
-      <div id="locationStatus" class="location-status" role="status">Tippe auf ◎, um nach Entfernung zu sortieren.</div>
+      <div id="locationStatus" class="location-status" role="status">Alphabetisch sortiert.</div>
       <div id="grid" class="results"></div>
       <div id="empty" class="empty">Keine passenden Ziele gefunden.</div>
 
@@ -109,7 +109,7 @@
 </dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="map-config.js"></script>
+<script src="map-config.js?v=2"></script>
 
 <script>
 // Alle Einrichtungen und Zufahrten stehen in data/koeln.json.
@@ -484,25 +484,36 @@ function itemCard(item){
   return card;
 }
 
-locationBtn.addEventListener("click", () => {
+// automatisch = beim Öffnen der Seite; dann ohne Meldungen, falls kein Standort erlaubt ist.
+function locate(automatic = false){
   if (!navigator.geolocation) {
-    locationStatus.textContent = "Dieser Browser unterstützt keine Standortabfrage.";
+    if (!automatic) locationStatus.textContent = "Dieser Browser unterstützt keine Standortabfrage.";
     return;
   }
-  locationStatus.textContent = "Standort wird abgefragt …";
+  if (!automatic || !userPosition) locationStatus.textContent = "Standort wird abgefragt …";
   navigator.geolocation.getCurrentPosition(
     pos => {
-      userPosition = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-      locationStatus.textContent = "Standort aktiv – Ergebnisse werden nach Entfernung sortiert.";
+      const next = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+      // Kleine Schwankungen sortieren die Liste nicht neu.
+      const moved = !userPosition || distanceKm(userPosition.lat, userPosition.lon, next.lat, next.lon) > 0.15;
+      userPosition = next;
+      locationBtn.classList.add("active");
+      locationStatus.textContent = "Nach Entfernung sortiert.";
+      if ((automatic && !moved) || busy || openCard()) return;
       selectedId = null; // nächstes Ziel zuerst
       render();
     },
     () => {
-      locationStatus.textContent = "Standort konnte nicht abgerufen werden.";
+      if (userPosition) return;
+      locationStatus.textContent = automatic
+        ? "Alphabetisch sortiert. Für die Entfernung den Standort erlauben."
+        : "Standort konnte nicht abgerufen werden.";
     },
-    { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
   );
-});
+}
+locationBtn.addEventListener("click", () => locate());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) locate(true); });
 
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
@@ -591,6 +602,7 @@ feedbackForm.addEventListener("submit", async (e) => {
     feedbackBtn.textContent = "Feedback senden";
   }
 });
+locate(true);
 </script>
 
 <script src="auth-config.js"></script>

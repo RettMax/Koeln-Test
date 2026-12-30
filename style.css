@@ -17,6 +17,9 @@
   --accent: #1f63d8;
   --accent2: #8ab4ff;
   --radius: 14px;
+  --font: -apple-system, BlinkMacSystemFont, Figtree, "Segoe UI", sans-serif;
+  --ease: cubic-bezier(.32,.72,0,1);
+  --glass: rgba(27, 35, 45, .72);
   --mark: #ff4d63;
 }
 
@@ -34,7 +37,7 @@ html, body {
   margin: 0;
   padding: 0;
   color: var(--text);
-  font-family: Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+  font-family: var(--font);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -197,7 +200,7 @@ main {
   border-bottom: 3px solid transparent;
   background: transparent;
   color: var(--muted);
-  font: 600 14px Figtree, sans-serif;
+  font: 600 14px var(--font);
   cursor: pointer;
 }
 
@@ -235,7 +238,7 @@ main {
   background: var(--bg);
   color: var(--text);
 }
-.search { flex: 1; min-width: 0; padding: 0 16px; font: 600 17px Figtree, sans-serif; }
+.search { flex: 1; min-width: 0; padding: 0 16px; font: 600 17px var(--font); }
 .search:focus { outline: 2px solid var(--accent2); }
 .map-top .auth-link { display: flex; align-items: center; padding: 0 14px; }
 .locate-btn {
@@ -315,7 +318,7 @@ main {
 .more summary { cursor: pointer; color: var(--accent2); font-weight: 600; padding: 4px 0; }
 .more p { margin: 6px 0 0; color: #cbd5e1; line-height: 1.5; }
 .card-links { display: flex; justify-content: space-between; gap: 12px; }
-.link-btn { border: 0; background: transparent; color: var(--accent2); font: 600 14px Figtree, sans-serif; padding: 8px 0; cursor: pointer; }
+.link-btn { border: 0; background: transparent; color: var(--accent2); font: 600 14px var(--font); padding: 8px 0; cursor: pointer; }
 .more .note { margin-top: 8px; }
 .actions { margin-top: auto; display: flex; gap: 8px; }
 
@@ -640,7 +643,7 @@ a.brand { text-decoration: none; color: inherit; }
 #adminSearch { width: 100%; margin-bottom: 10px; height: 46px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .chips .btn { flex: none; }
-.chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 14px Figtree, sans-serif; cursor: pointer; }
+.chip { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: transparent; color: var(--muted); font: 600 14px var(--font); cursor: pointer; }
 .chip.active { background: var(--panel); color: var(--text); border-color: #4d8dff; }
 .diff { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
 .diff-removed { color: #fca5a5; }
@@ -672,3 +675,101 @@ button, .btn, .tab, summary { -webkit-user-select: none; user-select: none; -web
 .map-top { left: max(14px, env(safe-area-inset-left)); right: max(14px, env(safe-area-inset-right)); }
 .top, main:not(.panel) { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
 .panel-body { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+
+/* ==========================================
+   FEINSCHLIFF: ruhig, rund, weich (wie eine iOS-App)
+   ========================================== */
+html, body { -webkit-font-smoothing: antialiased; letter-spacing: -.01em; }
+h1, h2, h3 { letter-spacing: -.022em; }
+
+/* Knöpfe: groß, rund, geben beim Drücken nach */
+.btn { min-height: 46px; border-radius: 14px; font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.entrance-btn, .auth-session .btn { display: flex; flex-direction: column; }
+.btn, .tab, .chip, .link-btn, .auth-link, .auth-back, .add-btn, .locate-btn, .auth-text-button, summary {
+  transition: transform .25s var(--ease), background-color .25s, border-color .25s, color .25s, opacity .2s, box-shadow .25s;
+}
+.btn:active, .chip:active, .auth-link:active, .auth-back:active, .add-btn:active, .locate-btn:active { transform: scale(.96); opacity: .85; }
+.link-btn:active, .auth-text-button:active, summary:active, .tab:active { opacity: .55; }
+.route { background: linear-gradient(180deg, #2f7bf0, #1f63d8); box-shadow: 0 6px 18px rgba(31, 99, 216, .35); }
+.copy { background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .08); }
+:focus-visible { outline: 3px solid rgba(138, 180, 255, .8); outline-offset: 2px; }
+
+/* Glas über der Karte */
+.search, .map-top .auth-link, .add-btn, .locate-btn {
+  background: var(--glass); color: var(--text); border: 1px solid rgba(255, 255, 255, .12);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+}
+.search { border-radius: 16px; }
+.map-top .auth-link { border-radius: 16px; }
+.add-btn { border-radius: 999px; }
+.locate-btn { display: grid; place-items: center; }
+.locate-btn.active { color: #5ea2ff; }
+
+/* Reiter als Segment-Schalter */
+.tabs, .panel .tabs { gap: 2px; padding: 3px; border: 0; border-radius: 13px; background: rgba(255, 255, 255, .07); }
+.panel .tabs { margin: 10px max(16px, env(safe-area-inset-right)) 4px max(16px, env(safe-area-inset-left)); }
+.tab { min-height: 38px; border: 0; border-radius: 10px; }
+.tab.active { background: #46526380; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); }
+
+/* Karten: das Einrasten bleibt, der Wechsel wird weich */
+.card { border-radius: 22px; box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 10px 30px rgba(0, 0, 0, .22); }
+.results { gap: 12px; }
+.results .card { opacity: .55; transition: opacity .45s var(--ease), border-color .45s var(--ease), box-shadow .45s var(--ease); }
+.results .card.selected { opacity: 1; box-shadow: 0 14px 36px rgba(0, 0, 0, .4); }
+.card.selected { border-color: rgba(94, 162, 255, .85); }
+.note { border-radius: 14px; }
+.panel-body, .modal { scrollbar-width: none; }
+.panel-body::-webkit-scrollbar, .modal::-webkit-scrollbar { display: none; }
+
+/* Felder */
+.auth-form input, .auth-form select, .auth-form textarea, .modal select, .modal textarea, .feedback-form textarea, #list .search, #adminSearch {
+  border-radius: 14px; border: 1px solid rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .06); color: var(--text);
+  transition: border-color .25s, box-shadow .25s, background-color .25s;
+}
+.auth-form input:focus, .auth-form select:focus, .auth-form textarea:focus, #adminSearch:focus {
+  outline: none; border-color: #5ea2ff; box-shadow: 0 0 0 4px rgba(94, 162, 255, .22);
+}
+select option { background: #1b232d; }
+
+/* Häkchen als iOS-Schalter */
+.right-row input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0;
+  border-radius: 999px; background: rgba(255, 255, 255, .16); cursor: pointer; transition: background-color .3s var(--ease);
+}
+.right-row input[type="checkbox"]::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); transition: transform .3s var(--ease);
+}
+.right-row input[type="checkbox"]:checked { background: #30d158; }
+.right-row input[type="checkbox"]:checked::after { transform: translateX(18px); }
+.right-row[hidden] { display: none; }
+
+.auth-card { border-radius: 26px; }
+.entrance-box, .auth-session, #pickMap { border-radius: 18px; }
+.chip { border-radius: 999px; }
+header { -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); background: rgba(16, 21, 28, .72); }
+
+/* Fenster: gleiten ins Bild */
+.modal { background: rgba(32, 41, 53, .92); border-color: rgba(255, 255, 255, .1); border-radius: 26px; }
+.modal-overlay { animation: fade .3s ease both; }
+.modal-overlay .modal { animation: rise .45s var(--ease) both; }
+dialog.sheet[open] { animation: drop .45s var(--ease) both; }
+@media (max-width: 650px) {
+  .modal-overlay { align-items: flex-end; padding: 10px 10px max(10px, env(safe-area-inset-bottom)); }
+}
+main:not(.panel), .auth-main { animation: page .5s var(--ease) both; }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(60px); opacity: 0; } }
+@keyframes drop { from { transform: translateY(-30px) scale(.97); opacity: 0; } }
+@keyframes page { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Ausgeblendetes bleibt ausgeblendet, auch bei Knöpfen mit eigener Darstellung. */
+[hidden] { display: none !important; }
+.results .card:not(.open) .close-btn { display: none; }
+.results .card.open .close-btn { display: flex; background: rgba(43, 53, 67, .9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.tab { white-space: nowrap; font-size: 13.5px; }
+#tabs.tabs { grid-auto-columns: auto; }
