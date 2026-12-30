@@ -96,6 +96,54 @@ function field(labelText, value, onInput, max) {
   return label;
 }
 
+// Liest "50.93753, 6.96027", "50,93753; 6,96027", "50.9° N 6.9° E" oder einen Kartenlink mit solchen Werten.
+function parseCoordinates(text) {
+  const clean = text.replace(/%2C/gi, ",").replace(/°\s*[NEO]?/gi, " ");
+  if (/['"′″]/.test(clean)) return null; // Grad-Minuten-Sekunden nicht falsch deuten
+  const found = clean.match(/(-?\d{1,2}\.\d+)[\s,;]+(-?\d{1,3}\.\d+)/)
+    ?? clean.match(/(-?\d{1,2},\d+)\s*[;,\s]\s*(-?\d{1,3},\d+)/);
+  if (!found) return null;
+  const [lat, lon] = [found[1], found[2]].map((v) => Number(v.replace(",", ".")));
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+// Knopf neben der Koordinatenanzeige, der ein Eingabefeld für eigene Koordinaten öffnet.
+function coordinateInput(i) {
+  const open = make("button", "chip", "Einfügen");
+  open.setAttribute("aria-label", "Eigene Koordinaten einfügen");
+  open.title = "Eigene Koordinaten einfügen";
+  open.type = "button";
+  const panel = make("div", "coord-panel");
+  panel.hidden = true;
+  const input = make("input");
+  input.placeholder = "z. B. 50.93753, 6.96027";
+  input.setAttribute("aria-label", "Koordinaten: Breite, Länge");
+  input.autocomplete = "off";
+  const apply = make("button", "chip", "Übernehmen");
+  apply.type = "button";
+  const error = make("p", "coord-error");
+  error.setAttribute("role", "alert");
+  const use = () => {
+    const point = parseCoordinates(input.value);
+    if (!point) {
+      error.textContent = "Nicht erkannt. Bitte als Breite, Länge in Dezimalgrad eingeben.";
+      return;
+    }
+    active = i;
+    setPoint(point.lat, point.lon);
+    map.setView([point.lat, point.lon], 17);
+  };
+  open.addEventListener("click", () => {
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) input.focus();
+  });
+  apply.addEventListener("click", use);
+  // Enter soll nicht den ganzen Eintrag absenden.
+  input.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); use(); } });
+  panel.append(input, apply, error);
+  return { open, panel };
+}
+
 function renderEntrances() {
   const form = formFor();
   $("entrances").replaceChildren(...entrances.map((entrance, i) => {
@@ -132,9 +180,13 @@ function renderEntrances() {
     }
     const hint = field("Hinweis zur Anfahrt (optional)", entrance.hint, (v) => { entrance.hint = v; }, 120);
     hint.querySelector("input").placeholder = form.hint;
+    const coords = coordinateInput(i);
+    const pointRow = make("div", "coord-row");
+    pointRow.append(pick, coords.open);
     box.append(
       field("Bezeichnung", entrance.label, (v) => { entrance.label = v; }, 60),
-      pick,
+      pointRow,
+      coords.panel,
       hint
     );
     if (form.specialties) box.append(more);

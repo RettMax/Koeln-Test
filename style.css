@@ -780,3 +780,14 @@ html.ios-app { --edge: env(safe-area-inset-top); background: var(--bg); min-heig
 html.ios-app body.map-page { height: min(100vh, calc(100dvh + env(safe-area-inset-top))); }
 html.ios-app .map-top { top: calc(var(--edge) + 8px); }
 html.ios-app header { padding-top: var(--edge); }
+
+/* Eigene Koordinaten beim Eintrag */
+.coord-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.coord-row .chip { flex: none; }
+.coord-row .link-btn { min-width: 0; text-align: left; }
+.coord-panel { display: flex; flex-wrap: wrap; gap: 8px; }
+.coord-panel[hidden] { display: none; }
+.coord-panel input { flex: 1 1 0; width: auto; min-width: 0; font-size: 16px; }
+.coord-panel .chip { flex: none; }
+.coord-error { flex-basis: 100%; margin: 0; font-size: 13px; color: #ff8a98; }
+.coord-error:empty { display: none; }
