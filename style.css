@@ -715,7 +715,7 @@ h1, h2, h3 { letter-spacing: -.022em; }
 /* Karten: das Einrasten bleibt, der Wechsel wird weich */
 .card { border-radius: 22px; box-shadow: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 10px 30px rgba(0, 0, 0, .22); }
 .results { gap: 12px; }
-.results .card { opacity: .55; transition: opacity .45s var(--ease), border-color .45s var(--ease), box-shadow .45s var(--ease); }
+.results .card { opacity: .55; transition: opacity .15s ease-out, border-color .15s ease-out, box-shadow .15s ease-out; }
 .results .card.selected { opacity: 1; box-shadow: 0 14px 36px rgba(0, 0, 0, .4); }
 .card.selected { border-color: rgba(94, 162, 255, .85); }
 .note { border-radius: 14px; }

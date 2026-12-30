@@ -19,7 +19,7 @@
   <script src="app.js?v=3"></script>
   
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=28">
 </head>
  
 <body class="map-page">
@@ -192,9 +192,9 @@ function focusMap(selected){
   const point = [selected.target.lat, selected.target.lon];
   if (userPosition) {
     map.fitBounds([[userPosition.lat, userPosition.lon], point],
-      { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: 15, animate: true });
+      { paddingTopLeft: [40, 90], paddingBottomRight: [40, 40], maxZoom: 15, animate: true, duration: .2 });
   } else {
-    map.setView(point, chosen.has(selected.f.id) ? 16 : 12, { animate: true });
+    map.setView(point, chosen.has(selected.f.id) ? 16 : 12, { animate: true, duration: .2 });
   }
 }
 
@@ -264,7 +264,16 @@ function lock(id){
     card.setAttribute("aria-current", active ? "true" : "false");
   });
   drawMap(shown, selected);
-  focusMap(selected);
+  moveMap(selected);
+}
+
+// Die Karte folgt schon während des Scrollens, aber höchstens alle 150 ms. Der zweite Aufruf
+// kurz danach stellt sicher, dass sie beim zuletzt gewählten Ziel landet.
+let lastMove = 0, moveTimer;
+function moveMap(selected){
+  clearTimeout(moveTimer);
+  if (performance.now() - lastMove > 150) { lastMove = performance.now(); focusMap(selected); }
+  else moveTimer = setTimeout(() => { lastMove = performance.now(); focusMap(selected); }, 170);
 }
 
 const cardOf = id => [...grid.children].find(card => card.dataset.id === id);
@@ -321,6 +330,8 @@ async function closeDetails(){
 async function center(card){
   if (!card) return;
   await closeDetails();
+  // Beim gezielten Hinscrollen nicht jeden Eintrag unterwegs auswählen.
+  aiming = true;
   card.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
@@ -354,13 +365,18 @@ function lockMiddle(){
   if (best && best.dataset.id !== selectedId) lock(best.dataset.id);
 }
 
-let scrollTimer;
+// Ausgewählt wird sofort beim Vorbeiscrollen, nicht erst, wenn die Liste still steht.
+let scrollTimer, scrollFrame = 0, aiming = false;
+const follow = () => { if (!busy && !openCard()) lockMiddle(); };
 scroller.addEventListener("scroll", () => {
+  if (!aiming && !scrollFrame) scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; follow(); });
   clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(() => {
-    if (!busy && !openCard()) lockMiddle();
-  }, 80);
+  scrollTimer = setTimeout(() => { aiming = false; follow(); }, 80);
 }, { passive: true });
+// Greift der Finger oder das Mausrad ein, zählt wieder jede Bewegung.
+for (const type of ["touchstart", "wheel", "pointerdown"]) {
+  scroller.addEventListener(type, () => { aiming = false; }, { passive: true });
+}
 
 // Abstand oben, damit auch der erste Eintrag in der Mitte stehen kann.
 function fitList(){
