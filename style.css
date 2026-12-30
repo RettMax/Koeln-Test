@@ -775,7 +775,7 @@ main:not(.panel), .auth-main { animation: page .5s var(--ease) both; }
 #tabs.tabs { grid-auto-columns: auto; }
 
 /* iPhone-App vom Homescreen (siehe app.js) */
-html.ios-app { --edge: max(env(safe-area-inset-top), 12px); background: var(--bg); min-height: min(100vh, calc(100dvh + env(safe-area-inset-top))); }
+html.ios-app { --edge: env(safe-area-inset-top); background: var(--bg); min-height: min(100vh, calc(100dvh + env(safe-area-inset-top))); }
 .ios-edge { position: fixed; top: 0; left: 0; right: 0; height: var(--edge); background: var(--bg); z-index: 900; }
 html.ios-app body.map-page { height: min(100vh, calc(100dvh + env(safe-area-inset-top))); }
 html.ios-app .map-top { top: calc(var(--edge) + 8px); }
