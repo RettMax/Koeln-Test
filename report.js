@@ -83,11 +83,14 @@ $("reportForm").addEventListener("submit", async (event) => {
       status: "open",
       createdAt: serverTimestamp()
     });
+    window.notify?.("🚩 Neue Meldung", `**Eintrag:** ${facility.name}`,
+      `**Grund:** ${$("reportReason").selectedOptions[0].text}`, $("reportText").value.trim());
     event.target.reset();
     event.target.hidden = true;
     setStatus("Danke! Die Meldung ist bei den Admins angekommen.", "success");
   } catch (error) {
     console.error(error);
+    window.notify?.("⚠️ Fehler beim Melden", `${facility.name}: ${error.code ?? error.message}`);
     setStatus("Die Meldung konnte nicht gesendet werden (" + (error.code ?? error.message) + ").", "error");
   } finally {
     $("reportSend").disabled = false;

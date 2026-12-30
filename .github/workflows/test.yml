@@ -29,7 +29,8 @@ jobs:
       - name: MapTiler-Schlüssel einsetzen
         env:
           MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
-        run: node .github/maptiler-key.mjs
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node .github/maptiler-key.mjs && node .github/discord-webhook.mjs
       - name: Bei Firebase veröffentlichen
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -66,7 +67,8 @@ jobs:
       - name: MapTiler-Schlüssel einsetzen
         env:
           MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
-        run: node .github/maptiler-key.mjs
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+        run: node .github/maptiler-key.mjs && node .github/discord-webhook.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .

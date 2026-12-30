@@ -278,6 +278,8 @@ $("entryForm").addEventListener("submit", async (event) => {
         specialties: formFor().specialties ? e.specialties : []
       }))
     });
+    window.notify?.("🆕 Neuer Eintrag wartet auf Freigabe", `**Name:** ${value("name")}`,
+      `**Adresse:** ${value("street")}, ${value("city")}`, `**Quelle:** ${value("source")}`);
     event.target.reset();
     applyType();
     entrances = [];
@@ -289,6 +291,7 @@ $("entryForm").addEventListener("submit", async (event) => {
     await loadMine(auth.currentUser);
   } catch (error) {
     console.error(error);
+    window.notify?.("⚠️ Fehler beim neuen Eintrag", error.code ?? error.message);
     status(error.code === "rettmax/limit"
       ? `Du hast diese Woche schon ${WEEKLY_LIMIT} Einträge eingereicht.`
       : "Der Eintrag konnte nicht gespeichert werden.", "error");
@@ -316,11 +319,16 @@ async function save(value) {
       pending: "Danke! Name, Adresse, Art und Zufahrten werden erst nach Freigabe durch einen Admin sichtbar.",
       nothing: "Du hast nichts geändert."
     }[result], result === "nothing" ? "" : "success");
+    if (result !== "nothing") {
+      window.notify?.(result === "pending" ? "✏️ Änderung wartet auf Freigabe" : "✏️ Eintrag bearbeitet",
+        `**Eintrag:** ${after.name}`, `**Grund:** ${value("reason")}`, `**Quelle:** ${value("source")}`);
+    }
     if (result !== "nothing") $("reason").value = $("source").value = "";
     const fresh = await getDoc(doc(db, "facilities", editId));
     original = fresh.data();
   } catch (error) {
     console.error(error);
+    window.notify?.("⚠️ Fehler beim Bearbeiten", `${after.name}: ${error.code ?? error.message}`);
     status("Die Änderung konnte nicht gespeichert werden (" + (error.code ?? error.message) + ")."
       + (error.code === "permission-denied" ? " Bitte lade die Seite neu und versuche es noch einmal." : ""), "error");
   } finally {

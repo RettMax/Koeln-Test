@@ -143,6 +143,7 @@ function openNavModal(lat, lon, name, addr){
   gmapsBtn.href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
   amapsBtn.href = `https://maps.apple.com/?daddr=${lat},${lon}`;
   navModal.style.display = "flex";
+  window.notify?.("🚨 Navigation gestartet", `**Ziel:** ${name}`, `**Adresse:** ${addr}`, `**GPS:** \`${lat}, ${lon}\``);
 }
 
 closeModal.addEventListener("click", () => navModal.style.display = "none");
@@ -588,6 +589,7 @@ feedbackForm.addEventListener("submit", async (e) => {
     });
 
     if (response.ok) {
+      window.notify?.("💬 Feedback", message);
       feedbackStatus.className = "feedback-status success";
       feedbackStatus.textContent = "Vielen Dank! Dein Feedback wurde erfolgreich gesendet.";
       feedbackText.value = "";
@@ -607,8 +609,9 @@ locate(true);
 
 <script src="auth-config.js"></script>
 <script type="module" src="auth-nav.js"></script>
-<script type="module" src="report.js?v=3"></script>
+<script type="module" src="report.js?v=4"></script>
 <script type="module" src="live.js"></script>
+<script type="module" src="discord.js"></script>
 
 </body>
 </html>

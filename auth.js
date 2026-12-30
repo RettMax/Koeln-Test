@@ -185,6 +185,7 @@ form.addEventListener("submit", async (event) => {
       }
       await updateProfile(credential.user, { displayName: username });
       await sendEmailVerification(credential.user);
+      window.notify?.("👤 Neues Konto registriert");
       registering = false;
       await credential.user.reload();
       showSession(auth.currentUser);

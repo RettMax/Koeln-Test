@@ -41,6 +41,7 @@ function show(message) {
 }
 function fail(error) {
   console.error(error);
+  window.notify?.("⚠️ Fehler im Admin-Bereich", error.code ?? error.message);
   show("Das hat nicht geklappt (" + (error.code ?? error.message) + ").");
 }
 
@@ -95,6 +96,10 @@ const matches = (...texts) => !search || texts.join(" ").toLowerCase().includes(
 async function saveUser(uid, data) {
   await updateDoc(doc(db, "users", uid), data);
   Object.assign(users.get(uid), data);
+  const what = "locked" in data ? (data.locked ? "gesperrt" + (data.lockReason ? `: ${data.lockReason}` : "") : "entsperrt")
+    : "trusted" in data ? `vertrauenswürdig: ${data.trusted ? "ja" : "nein"}`
+    : "Rechte: " + (Object.keys(data.rights).filter((right) => data.rights[right]).join(", ") || "keine");
+  window.notify?.("🛡️ Konto geändert", `**Konto:** ${nameOf(uid)}`, what);
 }
 const canLock = (uid) => me.rights.lockUsers && uid !== auth.currentUser.uid && users.has(uid) && !hasRights(users.get(uid));
 
@@ -196,6 +201,7 @@ function reportCards() {
       action(next === "done" ? "Erledigt" : "Wieder öffnen", next === "done" ? "route" : "copy", async () => {
         await updateDoc(doc(db, "reports", report.id), { status: next });
         report.status = next;
+        window.notify?.(next === "done" ? "✅ Meldung erledigt" : "🚩 Meldung wieder geöffnet", `**Eintrag:** ${report.facilityName}`);
       }),
       canLock(report.authorUid) ? lockButton(report.authorUid) : null
     ));
@@ -223,6 +229,7 @@ async function setStatus(entry, status) {
   }
   await batch.commit();
   entry.status = status;
+  window.notify?.("🛡️ Eintragsstatus geändert", `**Eintrag:** ${entry.name}`, `**Status:** ${status}`);
 }
 
 async function remove(entry) {
@@ -231,6 +238,7 @@ async function remove(entry) {
     await updateDoc(doc(db, "users", entry.authorUid), { entries: arrayRemove(entry.id) });
   }
   facilities = facilities.filter((f) => f !== entry);
+  window.notify?.("🗑️ Eintrag gelöscht", `**Eintrag:** ${entry.name}`);
 }
 
 // Übernimmt die Ziele aus data/koeln.json, damit sie hier bearbeitet werden können.
@@ -248,6 +256,7 @@ async function importFile() {
     });
   }
   await batch.commit();
+  window.notify?.("🛡️ Kölner Ziele importiert", `${missing.length} Einträge`);
   await load();
 }
 
@@ -349,6 +358,8 @@ async function decide(change, approve) {
   await batch.commit();
   if (approve) Object.assign(entry, change.patch, { rev: entry.rev + 1 });
   change.status = result.status;
+  window.notify?.(approve ? "✅ Änderung übernommen" : "❌ Änderung abgelehnt", `**Eintrag:** ${entry?.name ?? change.facilityId}`,
+    `**Vorschlag von:** ${nameOf(change.authorUid)}`);
 }
 
 function changeCards() {
