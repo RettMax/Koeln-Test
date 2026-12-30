@@ -43,3 +43,32 @@ jobs:
           printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
           trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
           npx --yes firebase-tools@15 deploy --only hosting,firestore:rules --project rettmax-5bc4d --non-interactive
+
+  # GitHub Pages bekommt denselben Stand samt MapTiler-Schlüssel.
+  # Voraussetzung: Settings → Pages → Source steht auf "GitHub Actions".
+  pages:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: github-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: MapTiler-Schlüssel einsetzen
+        env:
+          MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
+        run: node .github/maptiler-key.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
