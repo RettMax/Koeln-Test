@@ -222,10 +222,7 @@ function start() {
   applyType();
   $("entryForm").hidden = false;
   map = L.map("pickMap").setView([50.9375, 6.9603], 11);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=cb1_3u3g_1_f96f1132efea9e302ef77176", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    subdomains: "abcd", maxZoom: 19
-  }).addTo(map);
+  addBaseMap(map);
   markers = L.layerGroup().addTo(map);
   map.on("click", (event) => setPoint(event.latlng.lat, event.latlng.lng));
   renderEntrances();
