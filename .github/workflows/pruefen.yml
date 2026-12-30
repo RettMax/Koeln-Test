@@ -1,0 +1,18 @@
+name: Adressen prüfen
+on:
+  push:
+    branches: [pruefen]
+jobs:
+  adressen:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Welches Firebase-Projekt nutzt welche Adresse?
+        run: |
+          for url in https://rettmax.de https://www.rettmax.de https://rettmax-live.web.app https://rettmax-5bc4d.web.app https://rettmax.github.io/Koeln-Test; do
+            echo "ERGEBNIS $url"
+            curl -sSL -m 20 -o /tmp/config.js -w 'ERGEBNIS   HTTP %{http_code}, Endadresse %{url_effective}\n' "$url/auth-config.js?x=$RANDOM" || true
+            echo "ERGEBNIS   projectId: $(grep -oE '"?projectId"?: *"[^"]+"' /tmp/config.js 2>/dev/null | grep -oE '"[^"]+"$' || echo keine)"
+            page=$(curl -sSL -m 20 "$url/?x=$RANDOM" || true)
+            echo "ERGEBNIS   Seite: $(printf '%s' "$page" | grep -oE 'style\.css\?v=[0-9]+' | head -1 || echo 'alte Version ohne Versionsnummer')"
+            rm -f /tmp/config.js
+          done
