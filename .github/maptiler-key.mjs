@@ -17,9 +17,11 @@ writeFileSync("map-config.js", readFileSync("map-config.js", "utf8").replace("__
 for (const origin of ["https://rettmax.github.io", "https://rettmax-5bc4d.web.app"]) {
   try {
     const response = await fetch(`https://api.maptiler.com/tiles/satellite-v2/10/531/342.jpg?key=${encodeURIComponent(key)}`,
-      { headers: { Origin: origin, Referer: origin + "/" } });
+      { headers: { Origin: origin, Referer: origin + "/" }, signal: AbortSignal.timeout(15000) });
     const type = response.headers.get("content-type") ?? "";
-    const detail = type.startsWith("image/") ? "" : " – " + (await response.text()).split(key).join("***").slice(0, 200);
+    // Antwort immer ganz lesen, sonst bleibt die Verbindung offen und das Skript endet nicht.
+    const body = await response.text();
+    const detail = type.startsWith("image/") ? "" : " – " + body.split(key).join("***").slice(0, 200);
     console.log(`${response.ok ? "" : "::warning::"}Testkachel für ${origin}: HTTP ${response.status} ${type}${detail}`);
   } catch (error) {
     console.log("::warning::Testkachel nicht abrufbar: " + error.message);
