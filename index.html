@@ -59,7 +59,7 @@
         <h2>Feedback & Fehler melden</h2>
         <p class="section-sub">Fehlt ein Ziel oder hast du einen Fehler gefunden? Schick uns eine kurze Nachricht!</p>
         <form id="feedbackForm" class="feedback-form">
-          <textarea id="feedbackText" placeholder="Deine Nachricht, Korrektur oder Vorschlag..." required></textarea>
+          <textarea id="feedbackText" maxlength="1500" placeholder="Deine Nachricht, Korrektur oder Vorschlag..." required></textarea>
           <button type="submit" id="feedbackBtn" class="btn route">Feedback senden</button>
           <div id="feedbackStatus" class="feedback-status"></div>
         </form>
@@ -557,11 +557,8 @@ window.addFacilities = list => {
   if (!openCard()) render();
 };
 
+// FEEDBACK (geht an Discord, siehe discord.js)
 // ==========================================
-// NTFY.SH PUSH BENACHRICHTIGUNG
-// ==========================================
-const NTFY_URL = "https://ntfy.sh/rettmax_koeln_feedback";
-
 const feedbackForm = document.getElementById("feedbackForm");
 const feedbackText = document.getElementById("feedbackText");
 const feedbackBtn = document.getElementById("feedbackBtn");
@@ -578,25 +575,12 @@ feedbackForm.addEventListener("submit", async (e) => {
   feedbackStatus.textContent = "";
 
   try {
-    const response = await fetch(NTFY_URL, {
-      method: "POST",
-      body: message,
-      headers: {
-        "Title": "Neues RettMax Feedback",
-        "Icon": "https://ibb.co/VW7VjKvH",
-        "Tags": "ambulance"
-      }
-    });
-
-    if (response.ok) {
-      window.notify?.("💬 Feedback", message);
-      feedbackStatus.className = "feedback-status success";
-      feedbackStatus.textContent = "Vielen Dank! Dein Feedback wurde erfolgreich gesendet.";
-      feedbackText.value = "";
-    } else {
-      throw new Error("Fehler beim Senden");
-    }
-  } catch (err) {
+    if (!await window.notify?.("💬 Feedback", message)) throw new Error("nicht zugestellt");
+    feedbackStatus.className = "feedback-status success";
+    feedbackStatus.textContent = "Vielen Dank! Dein Feedback wurde erfolgreich gesendet.";
+    feedbackText.value = "";
+  } catch (error) {
+    console.error(error);
     feedbackStatus.className = "feedback-status error";
     feedbackStatus.textContent = "Fehler beim Senden. Bitte versuche es später erneut.";
   } finally {
@@ -604,6 +588,7 @@ feedbackForm.addEventListener("submit", async (e) => {
     feedbackBtn.textContent = "Feedback senden";
   }
 });
+
 locate(true);
 </script>
 
@@ -611,7 +596,7 @@ locate(true);
 <script type="module" src="auth-nav.js"></script>
 <script type="module" src="report.js?v=4"></script>
 <script type="module" src="live.js"></script>
-<script type="module" src="discord.js?v=2"></script>
+<script type="module" src="discord.js?v=3"></script>
 
 </body>
 </html>

@@ -32,13 +32,20 @@ if (url && window.RETTMAX_FIREBASE_CONFIG) {
     const user = auth.currentUser;
     const who = user ? await usernameOf(user) : "nicht angemeldet";
     const content = [`**${title}**`, ...lines.filter(Boolean), `**Nutzer:** ${who}`].join("\n").slice(0, 1900);
-    fetch(url, {
-      method: "POST",
-      keepalive: true,
-      headers: { "Content-Type": "application/json" },
-      // Keine Erwähnungen: Texte von Nutzern sollen niemanden anpingen können.
-      body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
-    }).then((response) => { if (!response.ok) console.warn("Discord lehnt ab: HTTP " + response.status); })
-      .catch((error) => console.warn("Discord nicht erreichbar", error));
+    // Liefert, ob die Nachricht angekommen ist (für das Feedback-Formular).
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        keepalive: true,
+        headers: { "Content-Type": "application/json" },
+        // Keine Erwähnungen: Texte von Nutzern sollen niemanden anpingen können.
+        body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
+      });
+      if (!response.ok) console.warn("Discord lehnt ab: HTTP " + response.status);
+      return response.ok;
+    } catch (error) {
+      console.warn("Discord nicht erreichbar", error);
+      return false;
+    }
   };
 }
