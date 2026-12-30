@@ -1,4 +1,4 @@
-// Firebase Web App configuration for RettMax Test.
+// Firebase Web App configuration for RettMax.
 // These browser values identify the Firebase app; never put service account keys here.
 window.RETTMAX_FIREBASE_CONFIG = {
   apiKey: "AIzaSyA7cOHDzk76-Sl4EiWD9rzw2Rr7AkY98-Q",
