@@ -6,3 +6,15 @@ for (const type of ["gesturestart", "gesturechange"]) {
 
 // Damit iOS beim Antippen den gedrückten Zustand (:active) zeigt.
 document.addEventListener("touchstart", () => {}, { passive: true });
+
+// Als App vom iPhone-Homescreen: iOS legt sonst eine Unschärfe über den oberen Rand und
+// lässt unten einen Streifen frei. Gegen die Unschärfe hilft ein deckender Balken in Seitenfarbe.
+if (navigator.standalone === true) {
+  document.documentElement.classList.add("ios-app");
+  document.addEventListener("DOMContentLoaded", () => {
+    const edge = document.createElement("div");
+    edge.className = "ios-edge";
+    edge.setAttribute("aria-hidden", "true");
+    document.body.prepend(edge);
+  });
+}
