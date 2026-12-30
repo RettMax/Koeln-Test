@@ -29,13 +29,7 @@ jobs:
       - name: MapTiler-Schlüssel einsetzen
         env:
           MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
-        run: |
-          if [ -z "$MAPTILER_KEY" ]; then
-            echo "::warning::Das Secret MAPTILER_KEY fehlt, die Seite zeigt die Ersatzkarte."
-          else
-            node -e 'const fs=require("fs");fs.writeFileSync("map-config.js",fs.readFileSync("map-config.js","utf8").replace("__MAPTILER_KEY__",()=>process.env.MAPTILER_KEY.trim()))'
-            echo "MapTiler-Schlüssel eingesetzt."
-          fi
+        run: node .github/maptiler-key.mjs
       - name: Bei Firebase veröffentlichen
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
