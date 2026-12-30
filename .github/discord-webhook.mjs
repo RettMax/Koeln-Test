@@ -10,4 +10,13 @@ if (!url) {
   writeFileSync("discord.js",
     readFileSync("discord.js", "utf8").replace("__DISCORD_WEBHOOK__", Buffer.from(url).toString("base64")));
   console.log("Discord-Webhook eingesetzt.");
+  // Nur abfragen, ob es den Webhook noch gibt. Das verschickt keine Nachricht.
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    await response.text();
+    console.log(response.ok ? "Discord kennt den Webhook: HTTP 200"
+      : `::warning::Discord lehnt den Webhook ab: HTTP ${response.status}. Gelöscht oder falsch kopiert?`);
+  } catch (error) {
+    console.log("::warning::Webhook nicht prüfbar: " + error.message);
+  }
 }

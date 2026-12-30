@@ -38,6 +38,7 @@ if (url && window.RETTMAX_FIREBASE_CONFIG) {
       headers: { "Content-Type": "application/json" },
       // Keine Erwähnungen: Texte von Nutzern sollen niemanden anpingen können.
       body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
-    }).catch((error) => console.warn("Discord nicht erreichbar", error));
+    }).then((response) => { if (!response.ok) console.warn("Discord lehnt ab: HTTP " + response.status); })
+      .catch((error) => console.warn("Discord nicht erreichbar", error));
   };
 }
